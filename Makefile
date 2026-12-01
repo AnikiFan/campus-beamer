@@ -57,7 +57,7 @@ export QUERY DBLP_KEY DOI CITE_KEY DBLP_HOST CITATION_SOURCE BIB_OUTPUT BIB_REPO
 export THEME OVERLEAF_LANGUAGE ASPECTRATIO
 
 .PHONY: all init pptx pdf pdf-build draft doctor test literature bibtex citations check-theme logo dist overleaf version examples examples-43 theme-previews general-assets tokyo-night-assets undefined-assets eva-assets theme-assets dist-theme-assets release clean help
-.PHONY: theme-new theme-preview pptx-editable
+.PHONY: theme-new theme-preview html html-native pptx-editable pptx-interactive pptx-variants
 
 all: pptx
 
@@ -70,6 +70,13 @@ theme-new:
 theme-preview:
 	+$(PYTHON) tools/theme_contrib.py preview --theme "$$THEME" --make "$(MAKE)"
 
+HTML_MAIN ?= $(if $(wildcard main.html),main.html,examples/example-wave.html)
+html: pdf-build
+	$(UV) run --frozen python tools/export_tex_html.py "$(SOURCE)" --latexmk "$(LATEXMK)"
+
+html-native:
+	$(UV) run --frozen python tools/export_html.py "$(HTML_MAIN)" --theme "$${THEME:-general}" --aspect "$$ASPECTRATIO"
+
 pptx: pdf-build
 	$(UV) run --frozen python tools/export_presentation.py "$(SOURCE)" --dpi "$(DPI)" --latexmk "$(LATEXMK)"
 	$(LATEXMK) -c "$(SOURCE)"
@@ -77,6 +84,15 @@ pptx: pdf-build
 pptx-editable: pdf-build
 	$(UV) run --frozen python tools/export_presentation.py "$(SOURCE)" --dpi "$(DPI)" --latexmk "$(LATEXMK)" --editable-text
 	$(LATEXMK) -c "$(SOURCE)"
+
+# Optional macro-enabled version, with a separate macro-free editable copy.
+pptx-interactive: pptx-editable
+	$(UV) run --frozen python tools/export_interactive.py "$(BUILD_DIR)/$(ENTRY).editable.pptx" "$(BUILD_DIR)/$(ENTRY).editable-slides.pdf" "$(BUILD_DIR)/$(ENTRY).interactive.pptm"
+
+# Serialize these builds even under make -j: their TeX intermediates are shared.
+pptx-variants:
+	$(MAKE) pptx MAIN="$(MAIN)" DPI="$(DPI)"
+	$(MAKE) pptx-interactive MAIN="$(MAIN)" DPI="$(DPI)"
 
 pdf: pdf-build
 	$(LATEXMK) -c "$(SOURCE)"
@@ -211,7 +227,11 @@ help:
 	  'make theme-preview THEME=my-theme  Preview the public demo in 16:9 and 4:3' \
 	  'make MAIN=examples/example    Build the bundled reference demo explicitly' \
 	  'make DPI=200         Build a smaller preview' \
+	  'make html            Build browser slides from the same TeX entry as the PDF' \
+	  'make html-native     Build a native HTML deck (HTML_MAIN=main.html, THEME=general)' \
 	  'make pptx-editable   Editable text and template objects in build/<entry>.editable.pptx' \
+	  'make pptx-interactive  Experimental VBA search/history in build/<entry>.interactive.pptm' \
+	  'make pptx-variants   Build image PPTX, editable PPTX and experimental interactive PPTM' \
 	  'make draft           Compile PDF and render 96-DPI page previews + layout report' \
 	  'make draft PAGES=2,5-8  Preview selected PDF pages (1-based); no PPTX export' \
 	  'make MAIN=talk       Build talk.tex -> PDF/PPTX with native TeX speaker notes' \

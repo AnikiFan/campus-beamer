@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Conservative, opt-in PDF text reconstruction for PowerPoint.
 
-One text box per line, split at font/style boundaries to preserve baselines.
+One text box per continuous line, with styled runs on a shared baseline.
 Unsupported lines remain in the original rendered background. No OCR, font
 substitution, font embedding, or changes to the input PDF are performed.
 """
@@ -65,7 +65,8 @@ def line_text(line):
 
 
 def text_lines(page):
-    lines = [line for block in page.get_text('rawdict')['blocks']
+    lines = [dict(line, flow_id=(index,))
+             for index, block in enumerate(page.get_text('rawdict')['blocks'])
              for line in block.get('lines', [])]
     # ActualText supplies correct Unicode but can assign zero-width boxes to
     # several old-style digits. Recover only a one-to-one, verified glyph run;
@@ -157,7 +158,19 @@ def prepare_text(page, excluded=()):
         # Keep that glyph as artwork without flattening the author/title text.
         if line['bbox'][1] > page.rect.height*.94 and any(
                 ''.join(c['c'] for c in s['chars']).strip() == '|' for s in spans):
-            lines.extend(dict(line, spans=[s], bbox=s['bbox']) for s in spans)
+            parts = [[]]
+            for span in spans:
+                if ''.join(c['c'] for c in span['chars']).strip() == '|':
+                    parts.extend([[span], []])
+                else:
+                    parts[-1].append(span)
+            for index, part in enumerate(parts):
+                if part:
+                    rect = pymupdf.Rect()
+                    for span in part:
+                        rect |= pymupdf.Rect(span['bbox'])
+                    lines.append(dict(line, spans=part, bbox=tuple(rect),
+                                      flow_id=(*line['flow_id'], index)))
             continue
         # List markers are decoration, not part of a mathematical expression.
         # A TeX symbol font used for the marker must not flatten the label too.
@@ -246,6 +259,8 @@ def prepare_text(page, excluded=()):
             if all(band.y0 < s['origin'][1] <= band.y1 for s in line['spans']):
                 line['footer_center'] = (band.y0 + band.y1)/2
                 break
+    selected = textbox_lines(selected)
+    report['editable_lines'] = len(selected)
     return clean, selected, report
 
 
@@ -275,96 +290,191 @@ def stroke_overlaps(drawing, rect, page_rect):
 
 
 @lru_cache(maxsize=512)
-def ink_center(font_path, text, size):
-    """Measure native-font ink relative to its baseline (PDF coordinates)."""
+def ink_bounds(font_path, text, size):
+    """Native-font ink bounds relative to the shared baseline (PDF units)."""
     with pymupdf.open() as doc:
         page = doc.new_page(width=2000, height=200)
         page.insert_font(fontname='Measure', fontfile=font_path)
         page.insert_text((20, 100), text, fontname='Measure', fontsize=size)
         boxes = [box for kind, box in page.get_bboxlog() if kind == 'fill-text']
-        return (min(b[1] for b in boxes)+max(b[3] for b in boxes))/2-100
+        return min(b[1] for b in boxes)-100, max(b[3] for b in boxes)-100
+
+
+def textbox_lines(lines):
+    """Join neighboring PDF fragments, never whole table rows or columns.
+
+    ActualText can split adjacent digits from their surrounding text. Only
+    join fragments in the same PDF block/flow, on the same baseline, separated
+    by at most a normal word space. Preserve large positioned gaps as separate
+    objects even if MuPDF grouped them into a single line.
+    """
+    pieces = []
+    for line in lines:
+        chunks = [[]]
+        previous = None
+        supported = [(i, span) for i, span in enumerate(line['spans'])
+                     if resolve_font(span['font']) is not None]
+        if not supported:  # Only invisible whitespace; there is nothing to draw.
+            continue
+        for index, span in enumerate(line['spans']):
+            if resolve_font(span['font']) is None:
+                # Selection permits unsupported fonts on whitespace only. Give
+                # those invisible separators a neighboring font for editing;
+                # retain their original size, Unicode, position and advance.
+                _, neighbor = min(supported, key=lambda item: abs(item[0]-index))
+                span = dict(span, font=neighbor['font'], flags=neighbor['flags'])
+            chars = []
+            for char in span['chars']:
+                if previous and char['origin'][0] - previous['bbox'][2] > span['size'] * 1.5:
+                    if chars:
+                        chunks[-1].append(dict(span, chars=chars))
+                    chunks.append([])
+                    chars = []
+                chars.append(char)
+                previous = char
+            if chars:
+                chunks[-1].append(dict(span, chars=chars))
+        for chunk in chunks:
+            rect = pymupdf.Rect()
+            for span in chunk:
+                box = pymupdf.Rect()
+                for char in span['chars']:
+                    box |= pymupdf.Rect(char['bbox'])
+                span.update(bbox=tuple(box), origin=span['chars'][0]['origin'])
+                rect |= box
+            pieces.append(dict(line, spans=chunk, bbox=tuple(rect)))
+    rows = []
+    for piece in sorted(pieces, key=lambda l: l['spans'][0]['origin'][1]):
+        baseline = piece['spans'][0]['origin'][1]
+        if not rows or abs(baseline - rows[-1][0]) >= .05:
+            rows.append((baseline, []))
+        rows[-1][1].append(piece)
+    result = []
+    for piece in (part for _, row in rows for part in sorted(row, key=lambda l: l['bbox'][0])):
+        first = piece['spans'][0]
+        previous = result[-1] if result else None
+        if previous is not None:
+            last = previous['spans'][-1]
+            gap = first['origin'][0] - last['chars'][-1]['bbox'][2]
+            if (piece.get('flow_id') == previous.get('flow_id')
+                    and piece.get('footer_center') == previous.get('footer_center')
+                    and abs(first['origin'][1] - last['origin'][1]) < .05
+                    and -.1 <= gap <= min(first['size'], last['size']) * .6):
+                previous['spans'].extend(piece['spans'])
+                previous['bbox'] = tuple(pymupdf.Rect(previous['bbox']) | pymupdf.Rect(piece['bbox']))
+                continue
+        result.append(piece)
+    return result
+
+
+def character_positions(spans):
+    """Recover layout positions inside extracted multi-character ligatures.
+
+    ActualText may give ligature characters the same origin or a zero-width suffix.
+    Keep the supplied Unicode and cluster extent, distributing its advance by
+    the native glyph widths; zero advances are not negative letter spacing.
+    """
+    chars = [(span, char) for span in spans for char in span['chars']]
+    positions = [char['origin'][0] for _, char in chars]
+    start = 0
+    while start < len(chars):
+        end = start + 1
+        span, char = chars[start]
+        while (end < len(chars) and chars[end][0]['font'] == span['font']
+               and abs(chars[end][0]['size'] - span['size']) < .01
+               and (abs(positions[end] - positions[start]) < .01
+                    or (pymupdf.Rect(chars[end][1]['bbox']).is_empty
+                        and abs(positions[end] - chars[end-1][1]['bbox'][2]) < .01))):
+            end += 1
+        if end - start > 1:
+            widths = [resolve_font(s['font'])['font'].text_length(c['c'], fontsize=s['size'])
+                      for s, c in chars[start:end]]
+            right = (positions[end] if end < len(chars)
+                     else max(c['bbox'][2] for _, c in chars[start:end]))
+            factor = (right - positions[start]) / sum(widths) if sum(widths) else 1
+            for i in range(start+1, end):
+                positions[i] = positions[i-1] + widths[i-start-1] * factor
+        start = end
+    return chars, positions
 
 
 def add_text(slide, lines, page_rect, placement, links=()):
-    """Place native, unwrapped text; style spans retain their original x origins."""
+    """Place one unwrapped rich-text box per line, preserving PDF advances."""
     records = []
     left, top, width, _ = placement
     scale = width / page_rect.width
     for line in lines:
-        # Distributed labels and separately positioned table entries must not
-        # collapse into natural-width text. Split only explicit extra gaps;
-        # ordinary words, kerning and ligature sequences stay together.
-        pieces = []
-        for span in line['spans']:
-            chunks = [[]]
-            for char in span['chars']:
-                if chunks[-1]:
-                    previous = chunks[-1][-1]
-                    gap = char['origin'][0] - previous['bbox'][2]
-                    if gap > span['size'] * .15 and not previous['c'].isspace():
-                        chunks.append([])
-                chunks[-1].append(char)
-            for chars in chunks:
-                if chars:
-                    rect = pymupdf.Rect()
-                    for char in chars:
-                        rect |= pymupdf.Rect(char['bbox'])
-                    pieces.append(dict(span, chars=chars, origin=chars[0]['origin'], bbox=tuple(rect)))
-        for span in pieces:
-            text = ''.join(c['c'] for c in span['chars'])
-            if not text.strip():
-                continue
+        if not line_text(line).strip():
+            continue
+        spans = line['spans']
+        size = max(s['size'] for s in spans)
+        x, baseline = spans[0]['origin']
+        if 'footer_center' in line:
+            ink = [ink_bounds(resolve_font(s['font'])['path'],
+                              ''.join(c['c'] for c in s['chars']), s['size'])
+                   for s in spans if ''.join(c['c'] for c in s['chars']).strip()]
+            baseline = line['footer_center'] - (min(b[0] for b in ink) + max(b[1] for b in ink))/2
+        # A single first-line baseline, including mixed fonts and font sizes.
+        y = baseline - size
+        w = max(pymupdf.Rect(line['bbox']).x1-x, 1) + size*.25
+        h = max(s['size'] * (resolve_font(s['font'])['font'].ascender
+                            - resolve_font(s['font'])['font'].descender) for s in spans) + 2
+        shape = slide.shapes.add_textbox(round(left+x*scale), round(top+y*scale),
+                                       round(w*scale), round(h*scale))
+        shape.name = 'Editable text: ' + line_text(line)[:60]
+        frame = shape.text_frame
+        frame.clear()
+        frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
+        frame.word_wrap = False
+        frame.auto_size = MSO_AUTO_SIZE.NONE
+        frame.vertical_anchor = MSO_ANCHOR.TOP
+        paragraph = frame.paragraphs[0]
+        paragraph.space_before = paragraph.space_after = Pt(0)
+        paragraph._p.get_or_add_pPr().set('fontAlgn', 'base')
+        chars, positions = character_positions(spans)
+        groups = []
+        cursor = x
+        for index, (span, char) in enumerate(chars):
             resolved = resolve_font(span['font'])
-            font = resolved['font']
-            x, baseline = span['origin']
-            size = span['size']
-            if 'footer_center' in line:
-                baseline = line['footer_center'] - ink_center(resolved['path'], text, size)
-            # DrawingML's first line sits one em below the unpadded box top.
-            # Do not use the PDF subset's ascent (often altered by XeTeX).
-            y = baseline - size
-            w = max(pymupdf.Rect(span['bbox']).width, font.text_length(text, fontsize=size)) + size*.25
-            h = size * (font.ascender - font.descender) + 2
-            shape = slide.shapes.add_textbox(round(left+x*scale), round(top+y*scale),
-                                           round(w*scale), round(h*scale))
-            shape.name = 'Editable text: ' + text[:60]
-            frame = shape.text_frame
-            frame.clear()
-            frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
-            frame.word_wrap = False
-            frame.auto_size = MSO_AUTO_SIZE.NONE
-            frame.vertical_anchor = MSO_ANCHOR.TOP
-            paragraph = frame.paragraphs[0]
-            paragraph.space_before = paragraph.space_after = Pt(0)
-            groups = []
-            for char in span['chars']:
-                box = pymupdf.Rect(char['bbox'])
-                center = (box.tl + box.br) / 2
-                owners = tuple(i for i, link in enumerate(links)
-                               if link.get('from') is not None
-                               and center in pymupdf.Rect(link['from']))
-                if not groups or groups[-1][0] != owners:
-                    groups.append((owners, []))
-                groups[-1][1].append(char)
-            for owners, chars in groups:
-                run = paragraph.add_run()
-                run.text = ''.join(c['c'] for c in chars)
-                run.font.name = resolved['family']
-                run.font.size = Pt(round(size*scale/12700, 2))
-                run.font.bold = 'bold' in resolved['style'].lower() or bool(span['flags'] & 16)
-                run.font.italic = 'italic' in resolved['style'].lower() or bool(span['flags'] & 2)
-                run.font.underline = False
-                run.font.color.rgb = RGBColor.from_string(f"{span['color']:06X}")
-                properties = run._r.get_or_add_rPr()
-                properties.set('kern', '0')
-                for tag in ('a:ea', 'a:cs'):
-                    element = OxmlElement(tag)
-                    element.set('typeface', resolved['family'])
-                    properties.append(element)
-                rect = pymupdf.Rect()
-                for char in chars:
-                    rect |= pymupdf.Rect(char['bbox'])
-                records.append((run, rect, owners, shape))
+            # Account for the actual rounded OOXML font size. Carry rounding
+            # residuals forward instead of accumulating drift across a line.
+            points = round(span['size'] * scale / 12700, 2)
+            advance = resolved['font'].text_length(char['c'], fontsize=points*12700/scale)
+            spacing = (round((positions[index+1] - cursor - advance)*scale/127)
+                       if index+1 < len(chars) else 0)
+            cursor += advance + spacing*127/scale
+            box = pymupdf.Rect(char['bbox'])
+            center = (box.tl + box.br)/2
+            owners = tuple(i for i, link in enumerate(links)
+                           if link.get('from') is not None and center in pymupdf.Rect(link['from']))
+            key = (span['font'], points, span['flags'], span['color'], owners, spacing)
+            if not groups or groups[-1][0] != key:
+                groups.append((key, span, []))
+            groups[-1][2].append(char)
+        for key, span, chars in groups:
+            _, points, _, _, owners, spacing = key
+            resolved = resolve_font(span['font'])
+            run = paragraph.add_run()
+            run.text = ''.join(c['c'] for c in chars)
+            run.font.name = resolved['family']
+            run.font.size = Pt(points)
+            run.font.bold = 'bold' in resolved['style'].lower() or bool(span['flags'] & 16)
+            run.font.italic = 'italic' in resolved['style'].lower() or bool(span['flags'] & 2)
+            run.font.underline = False
+            run.font.color.rgb = RGBColor.from_string(f"{span['color']:06X}")
+            properties = run._r.get_or_add_rPr()
+            # PDF advances already contain kerning and TeX inter-script glue.
+            # Do not apply client kerning on top of the explicit spacing.
+            properties.set('kern', '400000')
+            properties.set('spc', str(spacing))
+            for tag in ('a:ea', 'a:cs'):
+                element = OxmlElement(tag)
+                element.set('typeface', resolved['family'])
+                properties.append(element)
+            rect = pymupdf.Rect()
+            for char in chars:
+                rect |= pymupdf.Rect(char['bbox'])
+            records.append((run, rect, owners, shape))
     return records
 
 

@@ -18,12 +18,17 @@ def render_variant(source: Path, mode: str, latexmk: str) -> Path:
     """Compile a separate job; never rewrite the user's entry or its options."""
     if any(character in source.as_posix() for character in '{}%\\\n\r'):
         raise ValueError('The entry path contains characters unsafe in a TeX input filename.')
-    suffix = {'notes': 'notes', 'slides': 'slides', 'editable': 'editable-slides'}[mode]
+    suffix = {'notes': 'notes', 'slides': 'slides', 'editable': 'editable-slides', 'html': 'html-slides'}[mode]
     wrapper = Path('build') / f'{source.stem}.{suffix}.tex'
-    wrapper.write_text(('\\XeTeXgenerateactualtext=1\n'
-                        '\\AddToHook{package/beamerthemecampus/after}{\\RequirePackage{campuseditable}}\n'
-                        if mode == 'editable' else '')
-                       + '\\def\\campusnotesmode{' + ('slides' if mode == 'editable' else mode) + '}\n'
+    preamble = ''
+    if mode in ('editable', 'html'):
+        preamble = '\\XeTeXgenerateactualtext=1\n'
+        if mode == 'editable':
+            preamble += '\\AddToHook{package/beamerthemecampus/after}{\\RequirePackage{campuseditable}}\n'
+        else:
+            preamble += '\\def\\campushtmlexport{1}\n'
+        mode = 'slides'
+    wrapper.write_text(preamble + '\\def\\campusnotesmode{' + mode + '}\n'
                        '\\input{\\detokenize{' + source.as_posix() + '}}\n')
     subprocess.run([latexmk, '-xelatex', '-interaction=nonstopmode', '-halt-on-error',
                     '-file-line-error', str(wrapper)], check=True)

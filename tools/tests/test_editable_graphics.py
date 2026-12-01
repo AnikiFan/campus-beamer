@@ -104,7 +104,7 @@ class EditableGraphicsTests(unittest.TestCase):
             footer = groups['Template group: footer-test']
             self.assertIn('1/2', [s.text for s in footer.shapes if s.has_text_frame])
             # Editing a child and moving the group must survive a save/reload.
-            label.text_frame.paragraphs[0].runs[0].text = 'Revised callout'
+            label.text_frame.paragraphs[0].text = 'Revised callout'
             old_left = box.left
             box.left += 12700
             deck.save(output)

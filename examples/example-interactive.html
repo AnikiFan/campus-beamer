@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>波长与空间周期</title>
+<!-- campus-player -->
+<style>
+.wave { margin: 0 0 1em; color: var(--tipcolor); }
+.wave svg { display: block; width: 100%; height: 14cqw; background: color-mix(in srgb, currentColor 6%, var(--campusbackground,white)); }
+.wave-controls { display: flex; align-items: center; gap: 1em; padding-top: .5em; font-size: 1.7cqw; color: var(--campustext); }
+.wave-controls label { display: flex; align-items: center; gap: .6em; }
+.wave-controls input { width: 20cqw; accent-color: var(--tipcolor); }
+.wave-controls output { min-width: 4em; font-variant-numeric: tabular-nums; }
+.wave-controls button { padding: .2em .8em; background: var(--maincolor); color: var(--campusonprimary,white); border: 0; border-radius: .2em; }
+.cover a { color: inherit; text-decoration-thickness: .08em; text-underline-offset: .2em; }
+</style>
+</head>
+<body>
+<main class="campus-deck">
+  <section class="cover">
+    <h1>波长与空间周期</h1>
+    <p>一段十米的波形，能容纳几个周期？</p>
+    <p><a href="#wave">观察波形 →</a></p>
+  </section>
+  <section class="divider" id="period">
+    <p>第一节</p>
+    <h2>空间周期</h2>
+  </section>
+  <section id="wave" data-section="空间周期" data-subsection="正弦波">
+    <header><p>正弦波</p><h2>波长越短，同一距离内的周期越多</h2></header>
+    <div class="content">
+      <figure class="wave">
+        <svg viewBox="0 0 800 140" preserveAspectRatio="none" role="img" aria-label="十米内的正弦波">
+          <path d="M0 70H800" stroke="currentColor" opacity=".35"/>
+          <path id="curve" fill="none" stroke="currentColor" stroke-width="3"/>
+        </svg>
+        <div class="wave-controls">
+          <button id="play" aria-pressed="false">播放</button>
+          <label>波长 <input id="wavelength" type="range" min="1" max="5" step=".1" value="2"></label>
+          <output for="wavelength"></output>
+        </div>
+      </figure>
+      <p>在 10 m 的距离内，当前波形包含 <strong id="cycles"></strong> 个周期。</p>
+    </div>
+  </section>
+</main>
+<script>
+const slider = document.querySelector('#wavelength');
+const play = document.querySelector('#play');
+let distance = 0, previous = 0, frame = 0;
+function draw() {
+  const wavelength = Number(slider.value);
+  document.querySelector('output').textContent = wavelength.toFixed(1) + ' m';
+  document.querySelector('#cycles').textContent = Number((10 / wavelength).toFixed(2));
+  const points = Array.from({length: 401}, (_, i) =>
+    [2*i, 70 - 55*Math.sin(2*Math.PI*(i/40-distance)/wavelength)]);
+  document.querySelector('#curve').setAttribute('d', 'M' + points.join(' L'));
+}
+function tick(now) {
+  distance += (now - previous)/1000;
+  previous = now; draw(); frame = requestAnimationFrame(tick);
+}
+function pause() {
+  cancelAnimationFrame(frame); frame = 0;
+  play.textContent = '播放'; play.setAttribute('aria-pressed','false');
+}
+play.onclick = () => {
+  if (frame) { pause(); return; }
+  previous = performance.now(); frame = requestAnimationFrame(tick);
+  play.textContent = '暂停'; play.setAttribute('aria-pressed','true');
+};
+document.querySelector('.campus-deck').addEventListener('campus:slidechange', event => {
+  if (event.detail.slide.id !== 'wave') pause();
+});
+slider.addEventListener('input', draw);
+draw();
+</script></body></html>

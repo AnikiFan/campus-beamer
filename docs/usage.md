@@ -183,6 +183,41 @@ Release 源码包包含 general 素材，可直接编译默认示例。使用其
 省略章节背景时使用主色。白色右侧面板使用 `white`。版式、字体、边距和斜边几何留在
 `theme/beamerthemecampus.sty`，不属于学校配置。
 
+## 从 TeX 导出 HTML
+
+```bash
+make html MAIN=examples/example    # build/example.pdf 与 build/example.html
+make html MAIN=main               # 自己的汇报
+```
+
+`make html` 和 `make pdf` 使用相同入口和主题配置。浏览器版以排好的页面为依据，每个 Beamer overlay 对应一个放映页面。字形和矢量图按 PDF 绘制，独立的文字层用于选择和搜索；正文排版的修改仍在 TeX 中完成。带备注屏的入口导出时只显示观众页面。
+
+用方向键翻页，点击目录、章节或页脚链接跳转，按 `/` 查找、`G` 查看所有页面的缩略图、`F` 切换全屏。正文页最下行的单页箭头逐页翻动，四格按钮打开总览，最右侧的四角按钮切换全屏。点击缩略图即可跳页，也可用方向键选择后按 Enter 确认，按 Esc 回到原页。封面等无页脚页面可用键盘。视频页点击原来的预览图即可播放。完整示例可离线打开，外部网页链接仍需要联网。
+
+在 TeX 中可用 `\campusinteractive{materials/animation.html}{原有图形}` 为页面的一块区域添加浏览器交互。第二个参数决定该区域的位置、尺寸与初始外观，在普通 PDF 中照常排版。HTML 放映时点击图形即可操作，离开页面会恢复原图。例如在完整示例第 6 页，点击流程图再选择「详细大纲」可查看该阶段的说明。
+
+使用 `\campusinteractive*{materials/animation.html}{原有图形}` 可在翻到该页时直接显示交互内容。完整示例第 24 页可以拖动波长滑块，在十米范围内比较周期数，也可以播放或暂停波形。PDF 和 PPTX 显示波长为两米时的曲线与公式。
+
+动画文件使用 UTF-8，放在项目的 `materials/` 或 `examples/` 目录中；把依赖的脚本、样式和图片内联，即可随幻灯片离线分享。
+
+## 原生 HTML 放映
+
+在没有私有 `main.html` 的项目中，运行 `make html-native`，用浏览器打开 `build/example-wave.html`。完整示例共 15 页，从模型推导、参数对照进入预测和交互实验，最后展示代码、视频、总结与素材出处。可点击目录进入章节，或在提问页返回波形实验。
+
+制作自己的演示时，复制[完整 HTML 示例](../examples/example-wave.html)或[三页最小示例](../examples/example-interactive.html) 为项目根目录的 `main.html`。每个 `<main class="campus-deck">` 的直接子 `<section>` 是一页。使用 `class="cover"` 或 `class="divider"` 选择封面和章节版式，正文页可以直接写 HTML 标题、段落、表格、SVG、Canvas 或表单控件。保留 head 中的 `<!-- campus-player -->`，构建时会在此加入主题与放映控件。
+
+```sh
+make html-native                             # 有 main.html 时生成 build/main.html
+make html-native THEME=tokyo-night ASPECTRATIO=43
+make html-native HTML_MAIN=examples/example-interactive.html
+```
+
+HTML 入口独立于 TeX。默认比例为 16:9，默认主题为 general。构建读取所选主题的配色、徽标和字标，学校或其他可选主题需先备齐对应素材。HTML 版使用网页实现的封面、章节页和页脚。TeX 的自定义章节插画和排版宏需用 HTML 或 CSS 表达。
+
+方向键翻页，页脚可搜索、按访问历史前进或后退，也可切换全屏。点击四格按钮或按 `G` 打开缩略图总览。相邻的 `<section>` 可以使用相同的 `data-frame` 标记为同一帧的不同阶段。每页的 DOM 在翻页后保留。动画可监听演示容器的 `campus:slidechange` 事件，从 `event.detail.slide` 获取当前页并暂停已离开的动画，见示例。
+
+对需要一起分享的图片、音频或视频，使用项目根目录相对路径，例如 `<video controls src="campus-asset:assets/presentation_demo.mp4"></video>`。构建时会内嵌 `assets/`、`materials/` 或 `examples/` 下这样标记的媒体。播放器和标志会打包进输出文件，示例可单文件离线分享。自定义动画的脚本、样式和媒体也可内联。使用独立媒体文件时，在放映文件旁保留 HTML 引用的相对目录。
+
 ## 快速排版迭代（draft）
 
 ```bash
@@ -287,7 +322,9 @@ make pptx-editable MAIN=examples/example
 ```
 
 输出为 `build/<入口名>.editable.pptx`，并生成同名的 `.text-report.json` 报告。
-这个模式按 PDF 的行位置重建文字；同一行不同字体或样式可能分成多个文本框，修改后不会自动让后续行重排。
+这个模式按 PDF 的行位置重建文字；同一连续行的中英文、数字和不同样式合并为一个文本框，
+在框内分别保留各段的字体、字号、颜色和链接，并使用共同基线及原有字距。
+表格列、分栏与明显分隔的标签保留独立文本框；修改一行后不会自动让后续行重排。
 普通文字可以选择、编辑和搜索，保留字体名称、PDF 中的字号、颜色、粗体、斜体和基线位置；
 可编辑版沿用 PDF 的实际页面尺寸，因此无需通过放大字号来适配页面。
 模板的页脚色带、校徽底色和标准 box 背景导出为原生形状，可以修改颜色、位置和尺寸。
@@ -304,6 +341,8 @@ make pptx-editable MAIN=examples/example
 Ubuntu/Debian 可安装 `fontconfig`，`kpsewhich` 随 TeX Live 提供。
 字体必须能在本机精确匹配；未找到时保留原图，不自动替换字体。本模式不嵌入字体，接收方应安装报告中列出的字体。
 PowerPoint 与 LaTeX 的字形选择、字距和排版不同，不能保证逐像素一致，正式汇报前应在实际播放软件中检查。
+LibreOffice 还可能自动增加中西文之间的间距；若混排行偏宽，可在段落的亚洲版式设置中关闭
+[亚洲与非亚洲文字间距](https://books.libreoffice.org/en/IG70/IG7003-AddingFormattingText.html)。
 原有链接、备注、分节和换页效果继续导出；PDF 阅读器的搜索按钮不会因此变成 PowerPoint 搜索按钮。
 
 Make 会单独编译带正确文字编码及模板元素标记的 `build/<入口名>.editable-slides.pdf`，源文件及原 PDF 不变。
@@ -314,6 +353,43 @@ uv run --frozen python tools/images_to_ppt.py build/main.pdf build/main.editable
 ```
 
 默认 `make` 仍采用下面的图片导出方式，适合优先保持原始排版的场景。
+
+### 交互宏版与多版本导出（实验性）
+
+同一份汇报可按使用场景导出三种版本：
+
+| 命令 | 输出 | 适用场景 |
+| --- | --- | --- |
+| `make` 或 `make pptx` | `<入口名>.pptx` | 图片版，优先保持原始版式 |
+| `make pptx-editable` | `<入口名>.editable.pptx` | 修改文字、页脚和提示框，无宏 |
+| `make pptx-interactive` | `<入口名>.interactive.pptm`，并保留可编辑 PPTX | 在桌面 PowerPoint 中用页脚打开缩略图总览、搜索和浏览历史 |
+| `make pptx-variants` | 上述三个版本 | 同时准备可编辑、交互及通用播放版本 |
+
+输出均位于 `build/`。例如：
+
+```bash
+make pptx-variants MAIN=examples/example
+```
+
+宏版在可编辑版上增加以下按钮行为：
+
+- 放大镜：输入关键词，跳转到下一张含该文字的幻灯片；重复相同关键词可循环查找。
+  搜索包含组合形状中的文字和表格，不识别保留为图片的公式、插图或文字。
+- 左右弯箭头：按实际浏览历史后退和前进；后退后跳到新页面会开始新的历史分支。
+- 点击四格按钮打开 PowerPoint 的幻灯片总览，再点击缩略图跳到目标页。
+- 封面左上角标志：开始放映后点击一次，启用从封面开始的历史记录。
+  也可从 PowerPoint 宏对话框运行 `CampusStart` 来初始化并开始放映。
+  如果直接点击页脚按钮，记录从当时开始，无法恢复此前的浏览历史。
+
+宏已随文件打包，不需要手工导入 VBA。打开时仍需由 PowerPoint 的信任设置允许宏执行；
+从网络下载的文件可能被阻止，单位策略也可能禁止执行。导出命令不修改这些设置。
+宏版以 Windows 桌面 PowerPoint 为验证目标；Linux WPS 不提供 VBA 运行环境，
+PowerPoint 网页版也不能执行这些宏。其他平台和 WPS 版本不保证兼容。
+
+**此功能尚未完成桌面 PowerPoint 的实际执行验证。** 本地检查覆盖文件结构、宏源码回读、
+按钮动作、坐标、原有链接、媒体及备注保留；这些检查不能证明宏已在播放器中运行。
+正式汇报前应在目标电脑测试搜索、前进/后退和普通跳页，保留无宏版本备用。
+原有翻页、目录和章节链接仍采用普通超链接；关闭宏不会影响无宏版本。
 
 ### 图片导出
 
@@ -334,7 +410,8 @@ uv run --frozen tools/images_to_ppt.py build/main.pdf build/main.pptx --notes-pd
 Make 使用 `--frozen` 按锁文件安装，不重新解析依赖；修改依赖清单后需先运行 `uv lock`，
 再执行 `make`。现有锁文件中的下载地址需要能够访问。
 直接依赖为 `pymupdf`（渲染 PDF、读取链接）、`python-pptx`（写入 PPTX）和
-`pikepdf`（拆分带标记的模板元素并保持绘制顺序）；
+`pikepdf`（拆分带标记的模板元素并保持绘制顺序）和
+`pyOpenVBA`（交互宏版的 VBA 容器与压缩支持）；
 其间接依赖由 `uv` 自动安装。转换已有 PDF 时无需安装 LaTeX、Poppler 或 LibreOffice。
 只有嵌入本地视频时需要系统命令 `ffmpeg`；普通链接和没有视频的 PDF 不需要它。
 
@@ -729,7 +806,7 @@ PDF/PPTX 的作者和导师属性保持正常姓名文本，不写入用于视�
 ## 英文 general 示例
 
 `examples/example-en.tex` 是 general 主题的完整英文功能演示，正文在 `examples/english/`。
-五章与 51 页顺序对应中文示例，正文、导航、引用字段示例和原生 TeX 备注均为英文。
+五章与 52 页顺序对应中文示例，正文、导航、引用字段示例和原生 TeX 备注均为英文。
 它使用 `language=english, cjk=false`，无需载入中文排版；主题几何与默认 general 一致。
 
 ```bash
@@ -820,7 +897,7 @@ Missing Semester\par\url{https://missing.csail.mit.edu/}
 ```
 
 可选颜色包括 `tipcolor`、`notecolor`、`alertcolor`、`examplecolor` 和 `definitioncolor`，
-跟随当前主题。完整示例第 37 页“无标题正文框”（英文为 “Titleless content boxes”）
+跟随当前主题。完整示例第 38 页“无标题正文框”（英文为 “Titleless content boxes”）
 专门展示三种配色的无标题框。已有的 `tipbox` 等环境仍使用原来的默认标题和自定义标题规则。
 
 ## 代码与终端窗口
@@ -892,13 +969,16 @@ $ python normalize.py
 
 ## Section 与小节导航
 
-最底行在页码右侧提供两组操作图标，起点与左上角校徽色块的右边界对齐：
+最底行在页码右侧提供一排操作图标，起点与左上角校徽色块的右边界对齐：
 
+- 逐页导航：最左侧单页矩形两边的三角按实际放映页后退或前进，每个 overlay 算一页。
 - 帧导航：左箭头跳到上一帧的最后阶段，叠页图标的左右两半分别跳到当前帧的第一、最后阶段，右箭头跳到下一帧的第一阶段。
 - 浏览与查找：弯箭头分别后退、前进浏览历史，放大镜打开文本查找。这些是 PDF 阅读器操作，需要阅读器支持相应命令。
+- 幻灯片总览：四格按钮在 HTML 放映中显示所有页面的缩略图，在支持 `ShowThumbs` 的 PDF 阅读器中打开缩略图面板。启用宏的 PPTM 在 PowerPoint 放映中调用“查看所有幻灯片”。使用普通 PPTX 时，可在 PowerPoint 放映中右键选择“查看所有幻灯片”。
+- 全屏：图标组最右侧的四角按钮请求 PDF 阅读器切换全屏，在 HTML 放映中切换浏览器全屏。
 
 这组图标也保留在 `campusfocus` 页面，以及关闭章节导航（`navigation=false`）的页面。
-导出 PPTX 时帧跳转可以保留；浏览历史和查找属于 PDF 阅读器命令，图标保留但不会转换为 PowerPoint 操作，导出时会单独提示，不会阻止生成 PPTX。其他失效或不支持的链接仍按原有规则检查。
+图片版和可编辑 PPTX 保留逐页和帧跳转。无宏 PPTX 的全屏放映由播放器启动（桌面 PowerPoint 中可按 Shift+F5 从当前页开始），页内的全屏图标仅保留外观。实验性 PPTM 为全屏按钮绑定了 VBA，可从窗口放映切入全屏，实际行为仍待桌面 PowerPoint 验证。其他失效或不支持的链接仍按原有规则检查。
 
 普通页页脚包含两行紧凑文字导航：上方列出当前 section 下所有 subsection，下方列出当前
 `part` 内所有 section 名。当前 section 和 subsection 使用主题强调色，其余项目使用较浅的颜色；

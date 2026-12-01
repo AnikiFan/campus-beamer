@@ -14,6 +14,7 @@ dependencies = [
     { name = "pikepdf", version = "10.13.0.post1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "pikepdf", version = "10.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "pymupdf" },
+    { name = "pyopenvba" },
     { name = "python-pptx" },
 ]
 
@@ -21,6 +22,7 @@ dependencies = [
 requires-dist = [
     { name = "pikepdf", specifier = ">=10,<11" },
     { name = "pymupdf", specifier = ">=1.26.7,<2" },
+    { name = "pyopenvba", specifier = "==6.6.0" },
     { name = "python-pptx", specifier = ">=1.0.2,<2" },
 ]
 
@@ -409,6 +411,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/e2/93/08f404a1f0155fe24137cf2d3aabd3e2b4b08c62053ed89c60f2611be3e9/pymupdf-1.28.2-cp310-abi3-win_arm64.whl", hash = "sha256:ffe91a24edc75c80da2a4b62f50fc0f54632d34fc8fe4cbc48e5c7ff07cf8fb4", size = 19759252, upload-time = "2026-08-06T21:39:12.937Z" },
     { url = "https://files.pythonhosted.org/packages/58/8c/d897dcd32a25b58186c968b15ce4324ca029e9d96460de12325314e390be/pymupdf-1.28.2-cp313-abi3-pyemscripten_2025_0_wasm32.whl", hash = "sha256:2e1b574c0fd2cb238021033fd3c0f9c4388816638df064e4bfb56d9d81736dc8", size = 18399403, upload-time = "2026-08-06T21:39:25.008Z" },
     { url = "https://files.pythonhosted.org/packages/f6/f1/de34a1c53fe2bf8c6e71db84b0ced782d408970c9810d2b456a2ae96814c/pymupdf-1.28.2-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:fd481ed48bef56305c41fb7e05a055c03345c899c7b101dad086258b438f8168", size = 25802333, upload-time = "2026-08-06T21:39:41.426Z" },
+]
+
+[[package]]
+name = "pyopenvba"
+version = "6.6.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/b4/f15524fece71a33412ef9fc3377d18e33d5b2c7ac0a6155e6b8832140b8b/pyopenvba-6.6.0.tar.gz", hash = "sha256:8c8617f9ffa01002d658efbf10ce6e98d86a521af113101a4ae6653d61b099a5", size = 2327908, upload-time = "2026-10-31T02:38:59.274Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1c/c3/21de4f0e1013f25a0bd8ef2fb6408c6a3d23cfd7ee4a5c627aeb34d498c1/pyopenvba-6.6.0-py3-none-any.whl", hash = "sha256:3c1f370d21f0c57d1f11a69d78896209a14b32da389e7c12b88016ff809b6a47", size = 2222518, upload-time = "2026-10-31T02:38:56.778Z" },
 ]
 
 [[package]]

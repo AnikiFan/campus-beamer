@@ -1,0 +1,15 @@
+% Static view of the wave experiment, shared by the Chinese and English tours.
+\campusinteractive*{examples/interactive/wave.html}{%
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[black!3,rounded corners=3pt] (0,0) rectangle (11.8,3.5);
+    \begin{scope}[shift={(.8,2.05)}]
+      \draw[black!35] (0,0) -- (10,0);
+      \foreach \x in {0,2,4,6,8,10}{
+        \draw[black!35] (\x,0) -- ++(0,-.08);
+        \node[text=black!70,font=\scriptsize] at (\x,-.87) {\x};
+      }
+      \node[text=black!70,font=\scriptsize,anchor=west] at (10.25,-.87) {$x/\mathrm{m}$};
+      \draw[teal!80!black,line width=1pt] plot[domain=0:10,samples=201] (\x,{.68*sin(180*\x)});
+    \end{scope}
+    \node[text=black!85] at (5.9,.48) {$\lambda=2\,\mathrm{m}\qquad N=10\,\mathrm{m}/\lambda=5$};
+  \end{tikzpicture}}

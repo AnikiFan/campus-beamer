@@ -10,6 +10,7 @@ __pycache__/
 /materials/*
 !/materials/.gitkeep
 /main.tex
+/main.html
 /outline.md
 /theme/*/.installed-assets/
 /sections/*

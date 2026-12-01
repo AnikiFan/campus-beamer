@@ -25,15 +25,15 @@ MATRIX_PAGES = (
     ('cover', 1, '封面', 'Cover', 'Campus Beamer 模板', 'Complete feature tour'),
     ('section', 21, '章节页', 'Section', '论文讲解与引用', 'Papers and citations'),
     ('body', 10, '正文页', 'Body', '三级内容结构', 'Three levels of structure'),
-    ('closing', 51, '致谢页', 'Closing', '感谢倾听', 'Thank you for listening'),
+    ('closing', 52, '致谢页', 'Closing', '感谢倾听', 'Thank you for listening'),
 )
 FEATURE_PAGES = (
     ('flow', 6, '流程图', 'Flowcharts', '流程图布局', 'Aligned flowchart'),
     ('layout', 11, '公式', 'Equations', '行内公式与多行推导', 'Inline math and derivations'),
     ('code', 13, '代码', 'Code', '代码展示', 'Python code'),
     ('fullheight', 18, '图文混排', 'Text and images', '右侧满高图片', 'Full-height image'),
-    ('citations', 24, '论文引用', 'Citations', '角落引用位置', 'Corner citation positions'),
-    ('callouts', 33, '提示框', 'Callouts', '提示、备注与警告', 'Tips, notes and alerts'),
+    ('citations', 25, '论文引用', 'Citations', '角落引用位置', 'Corner citation positions'),
+    ('callouts', 34, '提示框', 'Callouts', '提示、备注与警告', 'Tips, notes and alerts'),
 )
 GALLERY = tuple(sorted(MATRIX_PAGES + FEATURE_PAGES, key=lambda item: item[1]))
 THEMES = (

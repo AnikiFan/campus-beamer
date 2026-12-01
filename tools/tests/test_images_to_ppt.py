@@ -449,7 +449,7 @@ class ConversionTests(unittest.TestCase):
     def test_pdf_reader_controls_do_not_block_strict_export(self):
         with pymupdf.open() as doc:
             page = doc.new_page()
-            for i, action in enumerate(('GoBack', 'Find', 'GoForward', 'NextPage')):
+            for i, action in enumerate(('GoBack', 'Find', 'GoForward', 'ShowThumbs', 'FullScreen', 'NextPage')):
                 page.insert_link({'kind': pymupdf.LINK_URI,
                                   'from': pymupdf.Rect(10 + 30*i, 20, 30 + 30*i, 40),
                                   'uri': 'https://placeholder.invalid'})
@@ -458,7 +458,7 @@ class ConversionTests(unittest.TestCase):
                 doc.xref_set_key(xref, 'A', f'<< /S /Named /N /{action} >>')
             doc.save(self.pdf)
         summary = self.convert(strict_links=True)
-        self.assertEqual(summary, converter.LinkSummary(internal=1, viewer_only=3))
+        self.assertEqual(summary, converter.LinkSummary(internal=1, viewer_only=5))
         # Only the actual page jump receives a PowerPoint hotspot.
         self.assertEqual(len(Presentation(self.pptx).slides[0].shapes), 2)
 

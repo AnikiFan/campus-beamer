@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Beamer · 让变化在页面上发生</title>
+<!-- campus-player -->
+<style>
+.wave { margin: 0 0 1em; color: var(--tipcolor); }
+.wave svg { display: block; width: 100%; height: 14cqw; background: color-mix(in srgb, currentColor 6%, var(--campusbackground,white)); }
+.wave-controls { display: flex; align-items: center; gap: 1em; padding-top: .5em; font-size: 1.7cqw; color: var(--campustext); }
+.wave-controls label { display: flex; align-items: center; gap: .6em; }
+.wave-controls input { width: 20cqw; accent-color: var(--tipcolor); }
+.wave-controls output { min-width: 4em; font-variant-numeric: tabular-nums; }
+.wave-controls button { padding: .2em .8em; background: var(--maincolor); color: var(--campusonprimary,white); border: 0; border-radius: .2em; }
+.cover a { color: inherit; text-decoration-thickness: .08em; text-underline-offset: .2em; }
+
+.content a, .corner { color: var(--campusaccent,var(--maincolor)); text-underline-offset: .16em }
+.toc { list-style: decimal-leading-zero; margin: 0; padding-left: 2em }
+.toc li { padding: .35em 0 .35em .4em; border-bottom: 1px solid color-mix(in srgb,currentColor 20%,transparent) }
+.split { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 3cqw }
+.stack { display: grid; gap: .75em }
+.callout { border-inline-start: .35em solid var(--tipcolor); background: color-mix(in srgb,var(--tipcolor) 10%,var(--campusbackground,white)); padding: .6em .85em }
+.callout strong { display:block; margin-bottom:.25em }
+.campus-deck pre { margin: 0; background: var(--campusnavigationsection,#e6e7eb); padding: 1em; font: 1.8cqw/1.6 ui-monospace,monospace; white-space: pre-wrap }
+.campus-deck table { border-collapse: collapse; width: 100%; text-align: center; font-variant-numeric: tabular-nums }
+.campus-deck th,.campus-deck td { padding:.42em .7em; border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent); vertical-align:middle }
+.campus-deck th { background:var(--campusnavigationsubsection,#f1f2f4) }
+.campus-deck math { font-size: 4cqw }
+.campus-deck video { display:block; width:100%; border-radius:.4em }
+.corner { position:absolute; top:2.5cqw; right:4.5%; font-size:1.25cqw }
+.campus-deck details { border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent); padding:.5em 0 }
+.campus-deck summary { cursor:pointer; font-weight:650 }
+.campus-deck details p { padding:.35em 0 0 1.2em }
+</style>
+</head>
+<body>
+<main class="campus-deck">
+<section class="cover"><h1>让变化在页面上发生</h1>
+<p>用一段波形演示公式、交互与讲述的配合</p><p>Campus Beamer</p></section>
+
+<section id="contents" data-section="导览" data-subsection="汇报路线">
+  <header><p>汇报路线</p><h2>从一个问题走到一次现场验证</h2></header>
+
+  <div class="content"><ol class="toc">
+<li><a href="#model">建立模型</a>　十米内能容纳几个周期？</li>
+<li><a href="#experiment">现场验证</a>　改变波长后，哪些量一起变？</li>
+<li><a href="#delivery">组织讲述</a>　何时让听众观察，何时揭晓答案？</li></ol></div>
+</section>
+
+<section class="divider" id="model"><p>第一节</p><h2>建立模型</h2><p>把「有几道波」变成一个可以计算的问题。</p></section>
+
+<section id="formula" data-section="建立模型" data-subsection="空间周期">
+  <header><p>空间周期</p><h2>周期数由观测长度和波长决定</h2></header>
+
+  <div class="content"><div class="split"><div class="stack">
+<p>沿传播方向，相邻两个波峰之间的距离是一个波长 <i>λ</i>。</p>
+<p>观测距离 <i>L</i> 中包含的周期数等于两段长度的比值。</p></div>
+<div class="callout"><math display="block" aria-label="N 等于 L 除以 λ"><mi>N</mi><mo>=</mo><mfrac><mi>L</mi><mi>λ</mi></mfrac></math></div></div></div>
+</section>
+
+<section id="values" data-section="建立模型" data-subsection="参数对照">
+  <header><p>参数对照</p><h2>观测长度固定时，波长翻倍，周期数减半</h2></header>
+
+  <div class="content"><table><thead><tr><th>观测长度 L</th><th>波长 λ</th><th>周期数 N</th></tr></thead>
+<tbody><tr><td rowspan="3">10 m</td><td>1 m</td><td>10</td></tr><tr><td>2 m</td><td>5</td></tr><tr><td>4 m</td><td>2.5</td></tr></tbody></table>
+<p style="margin-top:1em">2.5 个周期意味着两个完整周期，外加半个周期。</p></div>
+</section>
+
+<section class="divider" id="experiment"><p>第二节</p><h2>现场验证</h2><p>先做预测，再改变参数观察波形。</p></section>
+
+<section id="prediction" data-section="现场验证" data-subsection="预测">
+  <header><p>预测</p><h2>如果把波长从 2 m 增至 5 m，会看到什么？</h2></header>
+
+  <div class="content"><div class="stack"><div class="callout"><strong>先预测</strong>观测长度保持 10 m。试着回答周期数与相邻波峰间距各会怎样变化。</div>
+<details><summary>揭晓周期数</summary><p>周期数从 5 降到 2。</p></details>
+<details><summary>揭晓波峰间距</summary><p>相邻波峰之间的距离从 2 m 增至 5 m。</p></details></div></div>
+</section>
+
+<section id="wave" data-section="现场验证" data-subsection="正弦波">
+    <header><p>正弦波</p><h2>波长越短，同一距离内的周期越多</h2></header>
+    <div class="content">
+      <figure class="wave">
+        <svg viewBox="0 0 800 140" preserveAspectRatio="none" role="img" aria-label="十米内的正弦波">
+          <path d="M0 70H800" stroke="currentColor" opacity=".35"/>
+          <path id="curve" fill="none" stroke="currentColor" stroke-width="3"/>
+        </svg>
+        <div class="wave-controls">
+          <button id="play" aria-pressed="false">播放</button>
+          <label>波长 <input id="wavelength" type="range" min="1" max="5" step=".1" value="2"></label>
+          <output for="wavelength"></output>
+        </div>
+      </figure>
+      <p>在 10 m 的距离内，当前波形包含 <strong id="cycles"></strong> 个周期。</p>
+    </div>
+  </section>
+
+<section id="implementation" data-section="现场验证" data-subsection="计算过程">
+  <header><p>计算过程</p><h2>曲线和读数由同一个波长驱动</h2></header>
+
+  <div class="content"><div class="stack"><pre><code>const wavelength = Number(slider.value);
+const cycles = 10 / wavelength;
+const y = Math.sin(2 * Math.PI * (x - distance) / wavelength);</code></pre>
+<p>滑块改变波长。播放时增加传播距离 <i>distance</i>，波峰向右移动，周期数保持不变。</p>
+<p><a href="#wave">回到波形，分别试试这两个操作 →</a></p></div></div>
+</section>
+
+<section class="divider" id="delivery"><p>第三节</p><h2>组织讲述</h2><p>把观众需要看到的变化放在屏幕上。</p></section>
+
+<section id="sequence" data-section="组织讲述" data-subsection="演示节奏">
+  <header><p>演示节奏</p><h2>预测、操作与解释各有一个时机</h2></header>
+
+  <div class="content"><ol class="stack"><li><strong>预测。</strong>先固定观测长度，再让听众估算周期数。</li>
+<li><strong>操作。</strong>拖动滑块，观察同一位置上的曲线和数值。</li>
+<li><strong>解释。</strong>暂停画面，用 <i>N = L / λ</i> 核对结果。</li></ol></div>
+</section>
+
+<section id="video" data-section="组织讲述" data-subsection="动态示意">
+  <header><p>动态示意</p><h2>从大纲到页面，再到讲者备注</h2></header>
+  <a class="corner" href="#sources">Campus Beamer · 演示动画 [1]</a>
+  <div class="content"><div class="split"><video controls muted playsinline preload="auto" src="campus-asset:assets/presentation_demo.mp4" aria-label="从大纲到幻灯片与讲者备注的动画"></video>
+<div class="stack"><p>动画中的三列一一对应。每个大纲要点形成一页，备注给出演示时的讲解顺序。</p>
+<p>在波形演示中，可以先展示问题，把「暂停后再比较」留作口头提示。</p></div></div></div>
+</section>
+
+<section id="recap" data-section="组织讲述" data-subsection="回顾">
+  <header><p>回顾</p><h2>现场演示的价值在于能检验刚才的预测</h2></header>
+
+  <div class="content"><div class="stack"><p>表格给出几个离散答案，滑块让观众在它们之间连续探索。</p>
+<div class="callout"><strong>带走一个检验方法</strong>保持观测长度不变，把波长加倍。先预测周期数，再用曲线和读数同时验证。</div>
+<p><a href="#wave">重放实验</a>　·　<a href="#values">核对参数表</a></p></div></div>
+</section>
+
+<section id="sources" data-section="资料" data-subsection="素材来源">
+  <header><p>素材来源</p><h2>演示模型与媒体来源</h2></header>
+
+  <div class="content"><div class="stack"><p><strong>[1] Campus Beamer 项目。</strong>《从大纲到幻灯片与讲者备注》，项目原创程序动画，以 CC0 1.0 发布。<a href="#video">返回视频页</a></p>
+<p>波形按正弦函数现场计算，参数表由 <i>N = L / λ</i> 得出。<a href="#implementation">查看计算过程</a></p></div></div>
+</section>
+
+<section class="divider" id="questions"><p>波长与空间周期</p><h2>感谢聆听</h2><p>欢迎提问，一起回到波形验证猜想。</p><p><a style="color:inherit" href="#wave">打开交互实验 →</a></p></section>
+</main>
+<script>
+const slider = document.querySelector('#wavelength');
+const play = document.querySelector('#play');
+let distance = 0, previous = 0, frame = 0;
+function draw() {
+  const wavelength = Number(slider.value);
+  document.querySelector('output').textContent = wavelength.toFixed(1) + ' m';
+  document.querySelector('#cycles').textContent = Number((10 / wavelength).toFixed(2));
+  const points = Array.from({length: 401}, (_, i) =>
+    [2*i, 70 - 55*Math.sin(2*Math.PI*(i/40-distance)/wavelength)]);
+  document.querySelector('#curve').setAttribute('d', 'M' + points.join(' L'));
+}
+function tick(now) {
+  distance += (now - previous)/1000;
+  previous = now; draw(); frame = requestAnimationFrame(tick);
+}
+function pause() {
+  cancelAnimationFrame(frame); frame = 0;
+  play.textContent = '播放'; play.setAttribute('aria-pressed','false');
+}
+play.onclick = () => {
+  if (frame) { pause(); return; }
+  previous = performance.now(); frame = requestAnimationFrame(tick);
+  play.textContent = '暂停'; play.setAttribute('aria-pressed','true');
+};
+document.querySelector('.campus-deck').addEventListener('campus:slidechange', event => {
+  if (event.detail.slide.id !== 'wave') pause();
+  if (event.detail.slide.id !== 'video') document.querySelector('video').pause();
+});
+slider.addEventListener('input', draw);
+draw();
+</script></body></html>

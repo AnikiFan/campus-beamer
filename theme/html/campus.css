@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; }
+body { display: grid; place-items: center; background: #17181b; font-family: system-ui,sans-serif; }
+.campus-deck {
+  position: relative; width: min(100vw, calc(100dvh * var(--ratio)));
+  aspect-ratio: var(--ratio); container-type: inline-size;
+  background: var(--campusbackground, white); color: var(--campustext, #383a40);
+}
+.campus-deck > section {
+  position: absolute; inset: 0; padding: 2.6cqw 4.5cqw 6.5cqw;
+  display: flex; flex-direction: column; justify-content: center;
+  overflow: hidden; font-size: 2.25cqw; line-height: 1.38;
+}
+.campus-deck > section[hidden] { display: none }
+.campus-deck > section::before {
+  content: ""; position: absolute; top: 0; left: 4%; width: 8.4cqw; height: 8.4cqw;
+  background: var(--emblem) center / 80% no-repeat var(--maincolor);
+}
+.campus-deck h1, .campus-deck h2, .campus-deck p { margin: 0 }
+.campus-deck .cover { gap: 1em; padding-right: 41%; isolation: isolate }
+.cover::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  clip-path: polygon(82% 0,100% 0,100% 100%,57% 100%);
+  background: var(--wordmark) right 2cqw bottom 2cqw / 33% auto no-repeat var(--maincolor);
+}
+.cover h1 { font-size: 4.6cqw; line-height: 1.13; color: var(--campusheading,var(--maincolor)) }
+.campus-deck .divider { background: var(--maincolor); color: var(--campusonprimary,white); gap: .5em }
+.divider h2 { font-size: 5cqw }
+.campus-deck > section > header { position: absolute; top: 1.6cqw; left: 15%; right: 4.5%; color: var(--campusheading,var(--maincolor)) }
+.campus-deck header p { font-size: 2cqw; font-weight: 650 }
+.campus-deck header h2 { font-size: 2.7cqw; line-height: 1.22 }
+.campus-deck .content { margin-top: 8cqw }
+.campus-deck button, .campus-deck input { font: inherit }
+.campus-foot { position: absolute; bottom: 0; width: 100%; font-size: 1.3cqw; text-align: center }
+.campus-foot .sub { background: var(--campusnavigationsubsection,color-mix(in srgb,var(--maincolor) 7%,white)) }
+.campus-foot .chapter { background: var(--campusnavigationsection,color-mix(in srgb,var(--maincolor) 18%,white)) }
+.campus-foot .sub:empty, .campus-foot .chapter:empty { display: none }
+.campus-foot nav { display: flex; align-items: center; --nav-pt: calc(100cqw / 455.24); padding: .1em 4%; color: var(--campusonprimary,white); background: var(--maincolor) }
+.campus-foot .page { flex: 0 0 8.4cqw; text-align: left; font-variant-numeric: tabular-nums }
+.campus-foot .name { margin-inline-start: auto; padding-inline-start: .4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.campus-foot button { cursor: pointer; border: 0; padding: 0 .35em; color: inherit; background: transparent; line-height: 1.5 }
+.campus-foot button:disabled { opacity: .38 }
+
+.campus-foot .campus-symbol { position: relative; display: inline-flex; flex-shrink: 0; height: calc(7 * var(--nav-pt)) }
+.campus-symbol svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.campus-foot .campus-symbol button { position: relative; flex: 1; padding: 0; min-width: 0 }
+
+.campus-symbol:has(> button:only-of-type:disabled) svg { opacity: .38 }

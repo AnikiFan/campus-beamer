@@ -21,7 +21,7 @@ def public_files(theme: str, language: str) -> list[str]:
         directories += ['examples/sections/', 'examples/bibliography/']
     else:
         directories += ['examples/english/']
-    selected = {'LICENSE', 'examples/theme-images.tex'}
+    selected = {'LICENSE', 'examples/theme-images.tex', 'examples/interactive/wave-plot.tex'}
     for name in FILES:
         path = Path(name)
         if any(name.startswith(prefix) for prefix in directories) and name != 'assets/campus-beamer-logo.tex':

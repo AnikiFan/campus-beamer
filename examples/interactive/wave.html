@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>波长与周期数 · Wavelength and cycles</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; height: 100dvh; padding: 2vh 4vw 4vh; display: grid; grid-template-rows: minmax(0,1fr) auto; gap: 2vh;
+  background: #f7f7f7; color: #24262b; font: 500 clamp(8px,min(3vw,11vh),40px)/1.25 system-ui,sans-serif; }
+svg { width: 100%; height: 100%; display: block }
+.controls, label { display: flex; align-items: center; gap: 1.4vw }
+.controls { justify-content: space-between; white-space: nowrap; font-variant-numeric: tabular-nums }
+input { width: 28vw; accent-color: #006665; margin: 0 }
+button { font: inherit; background: white; color: #006665; border: 1px solid #abb8b8; border-radius: .3em; width: 2.1em; cursor: pointer }
+</style>
+<svg viewBox="0 0 660 126" preserveAspectRatio="none" role="img" aria-label="正弦波 · Sine wave over ten metres">
+  <path d="M16 58H616" stroke="#9a9d9e" fill="none"/>
+  <g id="ticks" fill="#494c50" font-size="15" text-anchor="middle"></g>
+  <text x="634" y="118" font-size="14" fill="#494c50">x/m</text>
+  <path id="curve" fill="none" stroke="#006665" stroke-width="2.5"/>
+</svg>
+<div class="controls">
+  <button type="button" aria-label="播放或暂停 · Play or pause" aria-pressed="false">▶</button>
+  <label>λ <input type="range" min="1" max="5" step=".1" value="2" aria-label="波长 · Wavelength"></label>
+  <output id="wavelength">2.0 m</output>
+  <span>N = <output id="cycles">5</output></span>
+</div>
+<script>
+const slider = document.querySelector('input'), play = document.querySelector('button');
+const curve = document.querySelector('#curve');
+for (let x=0; x<=10; x+=2) {
+  const tick = document.createElementNS('http://www.w3.org/2000/svg','text');
+  tick.setAttribute('x',16+60*x); tick.setAttribute('y',118); tick.textContent=x;
+  document.querySelector('#ticks').append(tick);
+}
+let distance=0, frame=0, previous=0;
+function draw(){
+  const wave=slider.valueAsNumber;
+  curve.setAttribute('d','M'+Array.from({length:401},(_,i)=>
+    [16+1.5*i,(58-42*Math.sin(2*Math.PI*(i/40-distance)/wave)).toFixed(2)]).join(' L'));
+  document.querySelector('#wavelength').value=wave.toFixed(1)+' m';
+  document.querySelector('#cycles').value=Number((10/wave).toFixed(2));
+}
+function advance(now){
+  distance+=(now-previous)/1000; previous=now; draw(); frame=requestAnimationFrame(advance);
+}
+play.onclick=()=>{
+  if(frame){cancelAnimationFrame(frame);frame=0}
+  else {previous=performance.now();frame=requestAnimationFrame(advance)}
+  play.textContent=frame?'Ⅱ':'▶'; play.setAttribute('aria-pressed',String(Boolean(frame)));
+};
+slider.oninput=draw;
+draw();
+</script></html>

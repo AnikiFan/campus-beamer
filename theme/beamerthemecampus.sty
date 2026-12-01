@@ -461,6 +461,37 @@
   \fi
 }
 
+% Match the 7pt-high coordinate system used by Beamer's frame/history glyphs.
+\newcommand{\campus@pagenavigationsymbol}{%
+  \begin{pgfpicture}{0pt}{-1.5pt}{20pt}{5.5pt}
+    % Beamer's single sheet is 3.4 x 2.4pt. Match the arrows' 3pt height
+    % while retaining its proportions, center (10pt, 2pt) and stroke.
+    \pgfpathrectangle{\pgfpoint{7.875pt}{.5pt}}{\pgfpoint{4.25pt}{3pt}}%
+    \pgfusepathqstroke
+    \usebeamercolor[fg]{navigation symbols dimmed}%
+    \pgfuseobject{beamerslidenavlight}%
+  \end{pgfpicture}\kern-20pt%
+  % Keep the two halves of the single-sheet group as previous/next targets.
+  \hyperlinkslideprev{\beamer@linkspace{10pt}}%
+  \hyperlinkslidenext{\beamer@linkspace{10pt}}}
+\newcommand{\campus@overviewsymbol}{%
+  \begin{pgfpicture}{0pt}{-1.5pt}{9pt}{5.5pt}
+    \foreach \x in {1pt,5pt}{%
+      \foreach \y in {-.25pt,2.5pt}{%
+        \pgfpathrectangle{\pgfpoint{\x}{\y}}{\pgfpoint{2.8pt}{1.75pt}}%
+        \pgfusepathqstroke}}
+  \end{pgfpicture}\kern-9pt%
+  \Acrobatmenu{ShowThumbs}{\beamer@linkspace{9pt}}}
+\newcommand{\campus@fullscreensymbol}{%
+  \begin{pgfpicture}{0pt}{-1.5pt}{9pt}{5.5pt}
+    % Inherit the default PGF pen and square corners of the adjacent sheet.
+    \pgfpathqmoveto{1.5pt}{2.6pt}\pgfpathqlineto{1.5pt}{4pt}\pgfpathqlineto{3.2pt}{4pt}%
+    \pgfpathqmoveto{5.8pt}{4pt}\pgfpathqlineto{7.5pt}{4pt}\pgfpathqlineto{7.5pt}{2.6pt}%
+    \pgfpathqmoveto{7.5pt}{1.4pt}\pgfpathqlineto{7.5pt}{0pt}\pgfpathqlineto{5.8pt}{0pt}%
+    \pgfpathqmoveto{3.2pt}{0pt}\pgfpathqlineto{1.5pt}{0pt}\pgfpathqlineto{1.5pt}{1.4pt}%
+    \pgfusepathqstroke
+  \end{pgfpicture}\kern-9pt%
+  \Acrobatmenu{FullScreen}{\beamer@linkspace{9pt}}}
 \setbeamertemplate{footline}{%
   \campus@footnavigation
   \begin{beamercolorbox}[wd=\textwidth,ht=\campusfootlineheight,dp=\campusfootlinedepth,vmode]{footline}
@@ -473,8 +504,13 @@
       \vbox to7pt{\vfil}\kern##1}%
     \setbeamercolor{navigation symbols dimmed}{fg=campusonprimary!70!maincolor}%
     \color{campusonprimary}%
-    \insertframenavigationsymbol\hspace{4pt}%
-    \color{campusonprimary}\insertbackfindforwardnavigationsymbol}%
+    % Measure from visible strokes. The two Beamer arrow groups already have
+    % ~4pt of whitespace where their 20pt boxes meet. Match that gap within
+    % the view controls and allow ~6pt between different kinds of controls.
+    % The four box boundaries supply ~4, 2.5, 1.3 and 2.3pt respectively.
+    \campus@pagenavigationsymbol\insertframenavigationsymbol\hspace{3.5pt}%
+    \color{campusonprimary}\insertbackfindforwardnavigationsymbol\hspace{4.7pt}%
+    \campus@overviewsymbol\hspace{1.7pt}\campus@fullscreensymbol}%
   % Center controls independently so their height cannot move the text baseline.
   \hbox{%
     \rlap{\hspace*{\dimexpr\campuslogoleftskip+\campuslogowidth\relax}%
@@ -623,6 +659,22 @@
 \newcommand{\campusvideocaption}[1]{%
   \ifstrempty{#1}{}{\campus@mediacaption{campusvideo}{#1}}%
 }
+
+% Use the measured TeX box to locate an optional browser interaction.
+\RequirePackage{pdfescape}
+\newsavebox{\campus@widgetbox}
+\NewDocumentCommand{\campusinteractive}{s m m}{%
+  \ifdefined\campushtmlexport
+    \sbox{\campus@widgetbox}{#3}%
+    \IfBooleanTF{#1}{\def\campus@widgetmode{campus-widget-live}}{\def\campus@widgetmode{campus-widget}}%
+    \EdefEscapeString\campus@widgeturi{\campus@widgetmode:#2}%
+    \leavevmode\special{pdf:ann width \the\wd\campus@widgetbox\space
+      height \the\ht\campus@widgetbox\space depth \the\dp\campus@widgetbox\space
+      << /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (\campus@widgeturi) >> >>}%
+    \usebox{\campus@widgetbox}%
+  \else
+    #3%
+  \fi}
 
 % Bullets in several levels
 \setbeamertemplate{itemize item}{\textbullet}

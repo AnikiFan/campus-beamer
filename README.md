@@ -31,6 +31,11 @@ PDF 由 LaTeX 排版，PPTX 保留页面外观、跳转、视频和讲者备注�
 默认 PPTX 每页是一张渲染图像；修改内容可编辑 TeX 源码或交给 agent，再重新导出。
 需要在 PowerPoint 中修改文字、页脚和提示框时，可运行实验性命令 `make pptx-editable`；校徽可独立移动或替换，公式等复杂内容保留为图像，接收方需要相应字体。详见[可编辑导出](docs/usage.md#可编辑文字导出实验性)。本项目不是学校官方模板。
 
+需要多种交付形式时，运行 `make pptx-variants` 可同时生成图片版、可编辑版和实验性交互宏版。
+宏版面向支持 VBA 的桌面 PowerPoint，提供页脚搜索和浏览历史；Linux WPS 不支持 VBA，且宏执行尚待实际播放器验证。详见[多版本导出](docs/usage.md#交互宏版与多版本导出实验性)。
+
+运行 `make html` 可从同一份 TeX 生成浏览器放映版，保留 PDF 的页序、公式、配图和页脚，并支持现场交互。运行 `make html-native` 可打开独立编写的 HTML 波形示例。见 [HTML 放映指南](docs/usage.md#从-tex-导出-html)。
+
 ## 快速开始
 
 所有命令从包含 `Makefile` 的项目根目录运行。

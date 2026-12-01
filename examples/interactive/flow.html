@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>从草稿到汇报</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-rows:1fr auto;gap:2vh;background:white;color:#24262b;font:clamp(9px,20vh,32px) system-ui}
+nav{display:flex;align-items:center;justify-content:space-between}button{font:inherit;border:1px solid #45484f;background:#f0f1f3;color:inherit;border-radius:.2em;padding:.1em .6em;cursor:pointer}button[aria-pressed=true]{background:#24262b;color:white}output{text-align:center;font-size:.85em}
+</style><nav><button>自由草稿</button>→<button>详细大纲</button>→<button>页面与备注</button></nav><output aria-live="polite"></output>
+<script>
+const labels=['汇集问题、证据和素材。','把要点排成有先后关系的章节。','屏幕呈现观点，备注承接讲解。'];
+const steps=[...document.querySelectorAll('button')];
+function select(i){steps.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));document.querySelector('output').textContent=labels[i]}
+steps.forEach((b,i)=>b.onclick=()=>select(i));select(0)
+</script></html>

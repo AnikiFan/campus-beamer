@@ -31,6 +31,11 @@ LaTeX produces the PDF; PPTX preserves the rendered pages, links, video and spea
 By default, each PPTX slide is an image. Edit the TeX source or ask your agent to revise it, then export again.
 To edit text, footers and callouts, try `make pptx-editable`. Emblems can be moved or replaced independently; formulas and other complex content remain images. Recipients need the matching fonts. See [editable export](docs/usage.md#可编辑文字导出实验性). This is not an official university template.
 
+Run `make pptx-variants` to generate image-based PPTX, editable PPTX and an experimental interactive PPTM.
+The macro version targets VBA-capable desktop PowerPoint and adds footer search and browsing history. Linux WPS cannot run VBA; macro execution still requires validation in PowerPoint. See [export variants](docs/usage.md#交互宏版与多版本导出实验性).
+
+Run `make html` to present the same TeX deck in a browser, with the PDF layout, links, video and optional live interactions. Use `make html-native` for slides authored directly in HTML. See [HTML presentations](docs/usage.md#从-tex-导出-html).
+
 ## Quick start
 
 Run commands from the project root containing `Makefile`. Detailed manuals and theme notices are primarily in Chinese.

@@ -780,7 +780,7 @@ def convert_pdf_to_pptx(
                 xref for xref, kind, _ in page.annot_xrefs()
                 if kind == pymupdf.PDF_ANNOT_LINK
                 and pdf.xref_get_key(xref, 'A/S')[1] == '/Named'
-                and pdf.xref_get_key(xref, 'A/N')[1] in ('/GoBack', '/Find', '/GoForward')
+                and pdf.xref_get_key(xref, 'A/N')[1] in ('/GoBack', '/Find', '/GoForward', '/ShowThumbs', '/FullScreen')
                 and pdf.xref_get_key(xref, 'A/Next')[0] == 'null'
                 and pdf.xref_get_key(xref, 'AA')[0] == 'null'
             }
@@ -880,7 +880,7 @@ def convert_pdf_to_pptx(
                 transition_count += set_slide_transition(slide, page)
 
         if summary.viewer_only:
-            print(f'NOTE: {summary.viewer_only} PDF reader history/find control(s) remain '
+            print(f'NOTE: {summary.viewer_only} PDF viewer control(s) remain '
                   'visible but have no PowerPoint action.', file=sys.stderr)
         if summary.skipped:
             message = f'{summary.skipped} link(s) could not be preserved; use --verbose for details.'

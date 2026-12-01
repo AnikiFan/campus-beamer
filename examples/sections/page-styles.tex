@@ -22,6 +22,7 @@
 \begin{frame}{流程图布局}
   \begin{figure}
     \centering
+    \campusinteractive{examples/interactive/flow.html}{%
     \begin{tikzpicture}[
       node distance=1.7cm,
       stage/.style={draw=campusaccent,fill=campusaccent!8!campusbackground,rounded corners=2pt,
@@ -32,7 +33,7 @@
       \node[stage,right=of outline] (slides) {页面与备注};
       \draw[flow] (draft.east) -- (outline.west);
       \draw[flow] (outline.east) -- (slides.west);
-    \end{tikzpicture}
+    \end{tikzpicture}}
     \caption{从自由草稿到详细大纲，再到页面与备注的制作流程}
   \end{figure}
 \note{用制作流程展示三个对齐节点与等距连接。详细大纲先确认，再编排页面与备注；图形的对称安排应服从实际语义。}

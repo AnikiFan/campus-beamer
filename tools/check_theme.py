@@ -32,7 +32,7 @@ EXPECTED_PAGES = {'aspect-ratio-43': 9, 'aspect-ratio-169': 9, 'aspect-ratio-not
                   'brand-variants': 4, 'layout-guides': 5, 'layout-guides-off': 3,
                   'single-header': 5,
                   'profile-tokyo-night': 9, 'profile-general': 8, 'profile-general-legacy': 3, 'profile-pcl': 8, 'profile-selection': 6, 'profile-selection-legacy': 6,
-                  'demo-without-guides': 51, 'language-layout': 10,
+                  'demo-without-guides': 52, 'language-layout': 10,
                   'toc-overview': 7, 'page-styles': 10,
                   'class-options': 6, 'class-handout': 1, 'class-mixed-language': 2,
                   'code-windows': 6, 'class-metadata': 3, 'name-layout': 24,
@@ -1024,8 +1024,8 @@ def check_footer_controls(document, page_index, expected_targets=None):
             raise RuntimeError('footer controls: click target extends below the page')
         controls.append((rect, xref))
     controls.sort(key=lambda item: item[0].x0)
-    if len(controls) != 7 or abs(controls[0][0].x0 - emblem.x1) > .1:
-        raise RuntimeError('footer controls: expected two groups starting at emblem block right edge')
+    if len(controls) != 11 or abs(controls[0][0].x0 - emblem.x1) > .1:
+        raise RuntimeError('footer controls: expected page, frame, history, overview and fullscreen controls starting at emblem block right edge')
     ink = pymupdf.Rect()
     for drawing in page.get_drawings():
         rect = drawing['rect']
@@ -1035,18 +1035,35 @@ def check_footer_controls(document, page_index, expected_targets=None):
             ink |= rect + (-stroke, -stroke, stroke, stroke)
     if ink.is_empty or abs((ink.y0 + ink.y1 - band.y0 - band.y1) / 2) > .2:
         raise RuntimeError('footer controls: visible artwork is not vertically centered in the band')
-    actions = [document.xref_get_key(xref, 'A/N')[1] for _, xref in controls[4:]]
-    if actions != ['/GoBack', '/Find', '/GoForward']:
-        raise RuntimeError('footer controls: incorrect reader history/find commands')
+    # Two navigation groups, the history trio, overview and fullscreen. Measure
+    # visible ink: each symbol supplies a different amount of built-in padding.
+    spans = []
+    zoom = 12
+    for first, last in ((0, 1), (2, 5), (6, 8), (9, 9), (10, 10)):
+        clip = controls[first][0] | controls[last][0]
+        pix = page.get_pixmap(clip=clip, matrix=pymupdf.Matrix(zoom, zoom),
+                              colorspace=pymupdf.csGRAY, annots=False)
+        image = pix.pil_image()
+        background = image.getpixel((0, 0))
+        bbox = image.point(lambda value: 255 if abs(value - background) > 35 else 0).getbbox()
+        if bbox is None:
+            raise RuntimeError('footer controls: symbol is invisible')
+        spans.append(((pix.x + bbox[0]) / zoom, (pix.x + bbox[2]) / zoom))
+    gaps = [right[0] - left[1] for left, right in zip(spans, spans[1:])]
+    if any(abs(actual - expected) > .4 for actual, expected in zip(gaps, (4, 6, 6, 4))):
+        raise RuntimeError(f'footer controls: unexpected visible gaps {gaps}')
+    actions = [document.xref_get_key(xref, 'A/N')[1] for _, xref in controls[6:]]
+    if actions != ['/GoBack', '/Find', '/GoForward', '/ShowThumbs', '/FullScreen']:
+        raise RuntimeError('footer controls: incorrect PDF viewer commands')
     destinations = document.resolve_names()
     targets = []
-    for _, xref in controls[:4]:
+    for _, xref in controls[:6]:
         name = document.xref_get_key(xref, 'A/D')[1]
         target = destinations.get(name, {}).get('page')
         if target is None or not 0 <= target < len(document):
-            raise RuntimeError('footer controls: unresolved frame destination')
+            raise RuntimeError('footer controls: unresolved page or frame destination')
         targets.append(target)
-    if expected_targets is not None and targets != expected_targets:
+    if expected_targets is not None and targets != [page_index - 1, page_index + 1, *expected_targets]:
         raise RuntimeError(f'footer controls: incorrect overlay targets {targets}')
 
 

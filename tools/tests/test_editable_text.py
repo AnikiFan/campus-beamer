@@ -155,15 +155,24 @@ class EditableTextTests(unittest.TestCase):
         shape = slide.shapes[1]
         self.assertEqual(shape.text, 'Editable text 123')
         runs = shape.text_frame.paragraphs[0].runs
-        self.assertEqual([(r.text, r.hyperlink.address) for r in runs],
+        groups = []
+        for run in runs:
+            address = run.hyperlink.address
+            if groups and groups[-1][1] == address:
+                groups[-1] = (groups[-1][0] + run.text, address)
+            else:
+                groups.append((run.text, address))
+        self.assertEqual(groups,
                          [('Editable ', None), ('text', 'https://example.org/native'), (' 123', None)])
         self.assertEqual(result.external, 1)
-        color = runs[1]._r.rPr.hlinkClick.find(
-            './/{http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor}hlinkClr')
-        self.assertEqual(color.get('val'), 'tx')
-        self.assertEqual(str(runs[1].font.color.rgb), 'FFFFFF')
-        runs[1].text = 'changed'
-        self.assertEqual(runs[1].hyperlink.address, 'https://example.org/native')
+        linked = [run for run in runs if run.hyperlink.address]
+        for run in linked:
+            color = run._r.rPr.hlinkClick.find(
+                './/{http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor}hlinkClr')
+            self.assertEqual(color.get('val'), 'tx')
+            self.assertEqual(str(run.font.color.rgb), 'FFFFFF')
+        linked[0].text = 'changed'
+        self.assertEqual(linked[0].hyperlink.address, 'https://example.org/native')
 
     def test_native_text_internal_link_targets_slide_part(self):
         self.fixture()
@@ -211,6 +220,30 @@ class EditableTextTests(unittest.TestCase):
             convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72, editable_text=True, auto_notes=False)
         self.assertEqual(''.join(s.text for s in Presentation(self.pptx).slides[0].shapes
                                  if s.name.startswith('Editable text:')), 'Cover titlex123a')
+
+    def test_actualtext_ligature_is_editable_without_extreme_tracking(self):
+        font = resolve_font('Carlito')
+        if font is None:
+            self.skipTest('Carlito is needed')
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=225)
+            page.insert_font(fontname='Body', fontfile=font['path'])
+            page.insert_text((20, 50), 'ﬁ', fontname='Body', fontsize=18)
+            xref = page.get_contents()[-1]
+            doc.update_stream(xref, b'/Span <</ActualText (fi)>> BDC '
+                              + doc.xref_stream(xref) + b' EMC')
+            doc.save(self.pdf)
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72,
+                                editable_text=True, auto_notes=False)
+        shapes = [s for s in Presentation(self.pptx).slides[0].shapes
+                  if s.name.startswith('Editable text:')]
+        self.assertEqual(len(shapes), 1)
+        self.assertEqual(shapes[0].text, 'fi')
+        # ActualText exposes a glyph cluster, not independent glyph advances:
+        # a zero-width suffix must not create a full-letter tracking jump.
+        runs = shapes[0].text_frame.paragraphs[0].runs
+        self.assertTrue(all(abs(int(r._r.rPr.get('spc', '0'))) < 100 for r in runs))
 
     def test_footer_ink_is_centered_in_its_band(self):
         font = resolve_font('Carlito')
@@ -276,6 +309,178 @@ class EditableTextTests(unittest.TestCase):
         self.assertIn('typeface="FandolHei"', cjk._r.xml)
         self.assertEqual(str(cjk.font.color.rgb), 'FF0000')
         self.assertTrue(shapes[1].text_frame.paragraphs[0].runs[0].font.bold)
+
+    def mixed_fixture(self, *, footer=False):
+        fonts = {name: resolve_font(name) for name in
+                 ('FandolHei-Regular', 'Carlito-Bold', 'Carlito')}
+        if not all(fonts.values()):
+            self.skipTest('TeX CJK fonts and Carlito are needed')
+        size = 8 if footer else 18
+        pieces = [('中文', 'FandolHei-Regular', size, (1, 0, 0)),
+                  ('Model', 'Carlito-Bold', size, (0, 0, 1)),
+                  ('2026', 'Carlito', size if footer else 14, (0, .5, 0)),
+                  ('结果', 'FandolHei-Regular', size, (1, 0, 0))]
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=225)
+            if footer:
+                page.draw_rect(pymupdf.Rect(0, 213, 400, 225), color=None, fill=(0, 0, 0))
+            for i, (name, font) in enumerate(fonts.items()):
+                page.insert_font(fontname=f'Font{i}', fontfile=font['path'])
+            x, baseline = 20, 220 if footer else 50
+            for text, name, point_size, color in pieces:
+                page.insert_text((x, baseline), text, fontname=f'Font{list(fonts).index(name)}',
+                                 fontsize=point_size, color=color)
+                x += fonts[name]['font'].text_length(text, fontsize=point_size)
+            doc.save(self.pdf)
+        return fonts, pieces
+
+    def test_mixed_fonts_digits_sizes_and_colors_share_one_textbox(self):
+        fonts, pieces = self.mixed_fixture()
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72,
+                                editable_text=True, auto_notes=False)
+        deck = Presentation(self.pptx)
+        shapes = [s for s in deck.slides[0].shapes if s.name.startswith('Editable text:')]
+        self.assertEqual(len(shapes), 1)
+        self.assertEqual(shapes[0].text, '中文Model2026结果')
+        runs = shapes[0].text_frame.paragraphs[0].runs
+        offset = 0
+        for text, name, size, color in pieces:
+            end = offset + len(text)
+            cursor = 0
+            for run in runs:
+                run_end = cursor + len(run.text)
+                if cursor < end and run_end > offset:
+                    self.assertEqual(run.font.name, fonts[name]['family'])
+                    self.assertAlmostEqual(run.font.size.pt, size * deck.slide_width / 400 / 12700,
+                                           places=2)
+                    self.assertEqual(bool(run.font.bold), name == 'Carlito-Bold')
+                    self.assertEqual(str(run.font.color.rgb),
+                                     {'中文': 'FF0000', 'Model': '0000FF',
+                                      '2026': '008000', '结果': 'FF0000'}[text])
+                cursor = run_end
+            offset = end
+
+    def test_adjacent_same_baseline_pdf_fragments_merge_in_reading_order(self):
+        font = resolve_font('Carlito')
+        if font is None:
+            self.skipTest('Carlito is needed')
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=225)
+            page.insert_font(fontname='Body', fontfile=font['path'])
+            suffix_x = 20 + font['font'].text_length('Model ', fontsize=18)
+            # Different paint order makes these separate PDF lines even though
+            # they form one continuous visual line.
+            page.insert_text((suffix_x, 50), '2026', fontname='Body', fontsize=18)
+            page.insert_text((20, 50), 'Model ', fontname='Body', fontsize=18)
+            doc.save(self.pdf)
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72,
+                                editable_text=True, auto_notes=False)
+        texts = [s.text for s in Presentation(self.pptx).slides[0].shapes
+                 if s.name.startswith('Editable text:')]
+        self.assertEqual(texts, ['Model 2026'])
+
+    def test_unavailable_whitespace_font_does_not_break_mixed_line(self):
+        font = resolve_font('Carlito')
+        if font is None:
+            self.skipTest('Carlito is needed')
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=225)
+            page.insert_font(fontname='Body', fontfile=font['path'])
+            x = 20
+            page.insert_text((x, 50), 'Alpha', fontname='Body', fontsize=18)
+            x += font['font'].text_length('Alpha', fontsize=18)
+            page.insert_text((x, 50), ' ', fontname='helv', fontsize=18)
+            x += pymupdf.Font('helv').text_length(' ', fontsize=18)
+            page.insert_text((x, 50), 'Beta', fontname='Body', fontsize=18)
+            doc.save(self.pdf)
+        # A space needs its PDF advance, but not an installed copy of the
+        # otherwise unused font. Nonblank unsupported text still falls back.
+        original_resolver = resolve_font
+        with patch('editable_text.resolve_font', side_effect=lambda name:
+                   None if name == 'Helvetica' else original_resolver(name)):
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72,
+                                    editable_text=True, auto_notes=False)
+        shapes = [s for s in Presentation(self.pptx).slides[0].shapes
+                  if s.name.startswith('Editable text:')]
+        self.assertEqual([shape.text for shape in shapes], ['Alpha Beta'])
+
+    def test_separate_columns_on_same_baseline_remain_separate(self):
+        font = resolve_font('Carlito')
+        if font is None:
+            self.skipTest('Carlito is needed')
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=225)
+            page.insert_font(fontname='Body', fontfile=font['path'])
+            page.insert_text((20, 50), 'Left 123', fontname='Body', fontsize=18)
+            page.insert_text((250, 50), 'Right 456', fontname='Body', fontsize=18)
+            doc.save(self.pdf)
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72,
+                                editable_text=True, auto_notes=False)
+        shapes = [s for s in Presentation(self.pptx).slides[0].shapes
+                  if s.name.startswith('Editable text:')]
+        self.assertEqual([s.text for s in shapes], ['Left 123', 'Right 456'])
+        self.assertAlmostEqual(shapes[0].left / 12700, 20, places=2)
+        self.assertAlmostEqual(shapes[1].left / 12700, 250, places=2)
+
+    def test_mixed_font_whole_and_partial_links_keep_one_textbox(self):
+        for whole in (True, False):
+            with self.subTest(whole=whole):
+                self.mixed_fixture()
+                with pymupdf.open(self.pdf) as doc:
+                    page = doc[0]
+                    rect = pymupdf.Rect()
+                    for text in (('中文', 'Model', '2026', '结果') if whole else ('Model', '2026')):
+                        for match in page.search_for(text):
+                            rect |= match
+                    page.insert_link({'kind': pymupdf.LINK_URI, 'from': rect,
+                                      'uri': 'https://example.org/mixed'})
+                    doc.saveIncr()
+                with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                    result = convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72,
+                                                editable_text=True, auto_notes=False,
+                                                strict_links=True)
+                slide = Presentation(self.pptx).slides[0]
+                shapes = [s for s in slide.shapes if s.name.startswith('Editable text:')]
+                self.assertEqual(len(shapes), 1)
+                shape = shapes[0]
+                self.assertEqual(shape.text, '中文Model2026结果')
+                self.assertEqual(result.external, 1)
+                runs = shape.text_frame.paragraphs[0].runs
+                if whole:
+                    self.assertEqual(shape.click_action.hyperlink.address, 'https://example.org/mixed')
+                    self.assertTrue(all(r._r.rPr.hlinkClick is None for r in runs))
+                else:
+                    linked = [r for r in runs if r.hyperlink.address]
+                    self.assertEqual(''.join(r.text for r in linked), 'Model2026')
+                    self.assertTrue(all(r.hyperlink.address == 'https://example.org/mixed' for r in linked))
+                    self.assertTrue(all(not r.font.underline for r in linked))
+
+    def test_mixed_font_footer_uses_shared_baseline_and_combined_ink_center(self):
+        fonts, pieces = self.mixed_fixture(footer=True)
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            convert_pdf_to_pptx(self.pdf, self.pptx, dpi=72,
+                                editable_text=True, auto_notes=False)
+        shapes = [s for s in Presentation(self.pptx).slides[0].shapes
+                  if s.name.startswith('Editable text:')]
+        self.assertEqual(len(shapes), 1)
+        shape = shapes[0]
+        paragraph = shape.text_frame.paragraphs[0]
+        self.assertEqual(paragraph._p.pPr.get('fontAlgn'), 'base')
+        baseline = shape.top / 12700 + max(run.font.size.pt for run in paragraph.runs)
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=400, height=225)
+            x = 20
+            for i, (text, name, size, _) in enumerate(pieces):
+                page.insert_font(fontname=f'Font{i}', fontfile=fonts[name]['path'])
+                page.insert_text((x, baseline), text, fontname=f'Font{i}', fontsize=size)
+                x += fonts[name]['font'].text_length(text, fontsize=size)
+            boxes = [box for kind, box in page.get_bboxlog() if kind == 'fill-text']
+            self.assertAlmostEqual((min(b[1] for b in boxes) + max(b[3] for b in boxes)) / 2,
+                                   219, places=3)
 
     def test_later_covering_artwork_keeps_text_in_background(self):
         self.fixture()
