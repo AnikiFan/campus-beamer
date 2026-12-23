@@ -5,6 +5,13 @@
 This file tracks public releases. `pyproject.toml` is the version source of truth;
 see [the release guide](docs/releases.md).
 
+## [0.27.0](https://github.com/AnikiFan/campus-beamer/compare/v0.26.0...v0.27.0) (2026-12-01)
+
+
+### Features
+
+* add interactive HTML slides and PowerPoint navigation ([2764d0b](https://github.com/AnikiFan/campus-beamer/commit/2764d0bd71106b64288c11f17181149dc4a15f61))
+
 ## [0.26.0](https://github.com/AnikiFan/campus-beamer/compare/v0.25.0...v0.26.0) (2026-11-14)
 
 
