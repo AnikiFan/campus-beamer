@@ -47,6 +47,10 @@ Run commands from the project root containing `Makefile`. Detailed manuals and t
 3. Ask the agent to **create a presentation from the outline**. It follows [AGENTS.md](AGENTS.md), reads your materials and develops `build/outline-normalized.md` for your confirmation.
 4. After confirmation, it arranges slides and native TeX notes, checks the layout and exports `build/main.pdf` and `build/main.pptx`.
 
+Each revision replaces the same `main.*` files. The cover defaults to the compilation
+date. A native closing page is added unless one is already present. Explicit dates
+are preserved. Native top-right citations keep their style when the block is widened.
+
 See the [starter outline](tools/templates/outline.md) for the fields and [STYLE.md](STYLE.md) for editable writing and layout preferences.
 Content revisions return to outline review; layout changes stay within the approved content. External research, new assets and factual changes require confirmation.
 The local outline, `main.tex`, `sections/`, `materials/` and personal bibliography are ignored by Git.

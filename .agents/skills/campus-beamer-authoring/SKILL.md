@@ -40,6 +40,11 @@ facts. Keep the public demo separate from the user's talk.
 
 ## Finish the approved talk
 
+Use `main.tex` throughout revisions. Default to `\today` and a single native
+closing after references. Keep the native top-right citation style unless the
+user asks for a change. Widen the block before reflowing or splitting a slide.
+Never shorten a paper title or redefine citations for fit.
+
 Apply the authoring guide and current STYLE.md to body headers, figures, citations,
 code, semantic boxes and notes. When approved relationships benefit from a
 diagram, use [campus-mermaid](../campus-mermaid/SKILL.md) to select an appropriate

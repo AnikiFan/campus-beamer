@@ -41,7 +41,7 @@ PDF/PPTX 和编译临时文件统一写入 `build/`；成功后清理临时文�
 - **导出 PDF + PPTX**：使用 **Tasks: Run Build Task**，选择 `Campus: PDF + PPTX`，
   自动选择 `main.tex`（存在时）或 `examples/example.tex`，执行同一 Make 工作流。
 - **逐页预览**：使用 **Tasks: Run Task → Campus: draft preview**；成功后打开
-  `build/draft/<入口名>/index.html`，检查全部页面和诊断报告。
+  `build/draft/main/index.html`，检查全部页面和诊断报告。
 - **功能演示**：使用 **Tasks: Run Task → Campus: reference example**，始终构建 `examples/example.tex`。
 - **环境排查**：使用 **Tasks: Run Task → Campus: environment check**。
 

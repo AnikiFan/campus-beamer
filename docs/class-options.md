@@ -11,6 +11,7 @@
 
 封面元信息使用 `\title`、`\subtitle`、`\author`、`\course`、`\advisor`、`\date` 和
 `\IDnumber`。类会自动将这些字段嵌入 PDF，供 PPTX 导出写入文档属性；无需另外设置导出元信息。
+省略 `\date` 时封面使用编译当天的本地日期。`\date{...}` 指定活动日期，`\date{}` 留空。
 导师职称用 `\advisor[副教授]{姓名}` 填写；中文版将两人的中文姓名按最大宽度两端对齐，
 姓名与职称间留一个汉字宽度。导师可省略，详见[姓名与职称](usage.md#姓名与职称)。
 `\section` 的 PDF 书签自动成为 PowerPoint 原生分节，见[转换说明](usage.md#转换为-powerpoint保留跳转链接)。
@@ -90,6 +91,8 @@
   默认无衬线数学字体。正文使用主题的 Caladea／Carlito 配置。
 - `shownotes=false`（默认）或 `true`：控制 PDF 是否包含右侧备注屏。
   备注写在 TeX 的 `\note` 中，PPTX 导出不受此显示开关影响。
+- `autoclosing=true`（默认）在使用封面的汇报末尾自动添加原生致谢页。
+  显式 `\backmatter` 或 `\backmatter[notitle]` 会替代自动页。设为 `false` 可关闭自动添加。
 - `navigation=true`（默认）或 `false`：显示或隐藏页脚的章节／小节导航。
 - `cornerwidth=4.8cm`（默认）：角落引用的默认宽度。单页仍可用
   `\setcornercitewidth{6cm}` 局部调整。

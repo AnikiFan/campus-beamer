@@ -66,7 +66,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 ```
 
 也可使用 `make test`、`make check-theme`、`make clean` 或文献检索目标。
-预览位于宿主机的 `build/draft/<入口名>/index.html`，直接用浏览器打开。
+个人汇报预览位于宿主机的 `build/draft/main/index.html`，直接用浏览器打开。
 编译和 PDF/PPTX 转换使用镜像内预装依赖，可在镜像构建后离线运行；
 DBLP 和引用次数检索仍需要网络。
 

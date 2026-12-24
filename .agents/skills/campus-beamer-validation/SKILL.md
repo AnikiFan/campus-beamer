@@ -17,6 +17,11 @@ and examples/example.tex when absent; an explicit MAIN wins. Distinguish a build
 an output review, a diagnosis, and full delivery. Check the actual source and
 output timestamps; a stale artifact does not establish a successful build.
 
+Check that only the latest private outputs remain under the fixed `build/main.*`
+names and `build/draft/main/`. Remove only obsolete copies known to have been
+generated for this talk. Verify the default date, one closing page and native
+citation layout unless the user requested exceptions.
+
 - **Build or export:** use the narrowest appropriate Make target. Use doctor when
   prerequisites are uncertain; do not reinstall a working environment.
 - **Visual review:** inspect the draft report, contact sheets and readable pages.

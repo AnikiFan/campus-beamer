@@ -10,7 +10,7 @@ import tempfile
 from lxml import etree
 import pymupdf
 
-from export_presentation import render_variant
+from export_presentation import clean_variant, render_variant
 from images_to_ppt import (local_video_for_link, pdf_info_string, resolve_internal_link,
                            video_placeholder_rect)
 
@@ -100,9 +100,9 @@ def html_actions(page, destinations, pdf_path):
             yield f'<button class="hit" style="{position(rect,page.rect)}" data-command="{action}" aria-label="{label}" title="{label}"></button>'
 
 
-def export(source, latexmk):
-    companion = render_variant(source, 'html', latexmk)
-    pdf_path = Path('build') / (source.stem+'.pdf')
+def export(source, latexmk, *, main_output=False):
+    companion = render_variant(source, 'html', latexmk, main_output=main_output)
+    pdf_path = Path('build') / ('main.pdf' if main_output else source.stem + '.pdf')
     output = pdf_path.with_suffix('.html')
     player = Path(__file__).with_name('templates').joinpath('tex-player.html').read_text(encoding='utf-8')
     assets = Path(__file__).resolve().parents[1] / 'theme/html'
@@ -141,6 +141,7 @@ def export(source, latexmk):
                 temp.unlink(missing_ok=True)
                 raise
         temp.replace(output)
+    clean_variant(companion, latexmk)
     print(f'HTML slide show: {output}')
 
 
@@ -148,5 +149,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('--latexmk', default='latexmk')
+    parser.add_argument('--main-output', action='store_true')
     args = parser.parse_args()
-    export(args.source, args.latexmk)
+    export(args.source, args.latexmk, main_output=args.main_output)

@@ -51,7 +51,14 @@ splits, concise wording, and redistribution of approved detail into notes are
 layout decisions; check their coverage and time budget without treating page
 count as a fixed outline requirement.
 
-After the first successful draft, read `build/draft/<MAIN>/report.txt` (or
+Private talks always use `build/main.pdf`, `build/main.pptx`, `build/main.notes.pdf`
+and `build/draft/main/`. Public examples retain the example stem. Use a temporary
+directory outside `build/` for comparisons. Verify that only the latest private
+version remains. Never archive dated, numbered or topic-named copies. Remove
+only known obsolete generated copies of this talk and preserve the working
+outline, legacy JSON inputs, manual changes and unrelated files.
+
+After the first successful draft, read `build/draft/main/report.txt` (or
 `report.json`), inspect every contact sheet, and open every rendered page at a
 readable size. Review title, section, overview, ordinary, citation, reference
 continuation, and closing pages; inspect all overlays. Fix condensation and
@@ -120,7 +127,7 @@ query parameters. For the long-address fallback, match the corner label to the
 named full URL on that page. Keep the configured citation font readable;
 shorten a title, relocate the full URL or split rather than shrink text.
 
-Check rendered academic citations for verified paper affiliations, publication
+Check native paper frames and the rendered bibliography for verified paper affiliations, publication
 dates and citation counts with provider and snapshot date. Do not treat populated
 BibTeX fields as proof that these details are visible. Report unavailable fields
 to the user; never render metadata placeholders or invent a zero count.
@@ -147,7 +154,9 @@ from being delivered must block a readiness claim, even if no placeholder remain
 
 Inspect section lists for phantom blank rows as well as genuine wrapped titles.
 Verify top-right citation placement and clearance from both header lines;
-report any user-approved position exceptions. Check the specified date on the
+verify native styling and report any user-approved exceptions. Expect exactly one
+closing after the references and the local compilation date unless overridden.
+Check the actual date on the
 cover and closing page, plus PDF/PPTX metadata; `\date` exports its display text.
 
 Before delivery, run a full unfiltered `make draft`, then `make`. If the final
@@ -191,7 +200,7 @@ validation. The default image mode and its output filename remain unchanged.
 The converter defaults to 600 DPI and keeps the rendered slide as an image,
 internal/external links, speaker notes, PDF bookmarks, native PowerPoint
 sections, and talk metadata. Make renders native TeX notes into
-`build/<entry basename>.notes.pdf` and extracts its right-hand text screen for PowerPoint.
+`build/main.notes.pdf` and extracts its right-hand text screen for PowerPoint.
 The private notes render marks TeX paragraphs, list items and explicit line breaks;
 PDF layout wraps are joined on export. Check that English words retain spaces and
 Chinese line wraps introduce neither spaces nor hard breaks. Legacy notes PDFs

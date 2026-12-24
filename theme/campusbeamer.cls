@@ -29,6 +29,7 @@
 \DeclareStringOption[none]{bibsorting}
 \DeclareStringOption[serif]{mathfont}
 \DeclareBoolOption[true]{navigation}
+\DeclareBoolOption[true]{autoclosing}
 \DeclareStringOption[4.8cm]{cornerwidth}
 \DeclareBoolOption[false]{layoutguides}
 \DeclareBoolOption[false]{shownotes}
@@ -113,6 +114,21 @@
 \ifdefstring{\campusclass@language}{english}
   {\campussetlayout{template language=english}}%
   {\campussetlayout{template language=chinese}}%
+% Use the localized compilation date unless the author supplies \date.
+\date{\today}
+
+% Append the native closing before Beamer writes the final navigation totals.
+% A fragment without a cover and a talk with an explicit closing are complete.
+\newif\ifcampusclass@hascover
+\addtobeamertemplate{title page}{\global\campusclass@hascovertrue}{}
+\AddToHook{cmd/backmatter/before}{\global\campusclass@autoclosingfalse}
+\AddToHook{env/document/end}{%
+  \ifcampusclass@hascover
+    \ifcampusclass@autoclosing
+      \backmatter
+    \fi
+  \fi
+}
 \ifcampusclass@navigation
   \campussetlayout{section navigation=on}
 \else

@@ -53,6 +53,22 @@ class MakeEntryTests(unittest.TestCase):
         commands = self.commands('MAIN=talk')
         self.assertIn('tools/export_presentation.py "talk.tex"', commands)
 
+    def test_private_entry_changes_do_not_create_versioned_outputs(self):
+        for main in ('main', 'my talk', 'revisions/week-2'):
+            with self.subTest(main=main):
+                cmd = self.commands('draft', 'pptx', 'html', 'pptx-interactive', f'MAIN={main}')
+                self.assertIn('-jobname=main', cmd)
+                self.assertIn('"build/main.pdf"', cmd)
+                self.assertIn('"build/draft/main"', cmd)
+                self.assertIn('"build/main.interactive.pptm"', cmd)
+                self.assertIn(f'export_presentation.py "{main}.tex" --main-output', cmd)
+                self.assertIn(f'export_tex_html.py "{main}.tex" --main-output', cmd)
+                self.assertIn(f'latest_build.py pptx "{main}.tex"', cmd)
+        for main in ('examples/example', 'build/theme-review-custom-169'):
+            cmd = self.commands('draft', f'MAIN={main}')
+            self.assertNotIn('latest_build.py', cmd)
+            self.assertNotIn('-jobname=main', cmd)
+
     def test_release_uses_public_demo_even_with_private_entry(self):
         (self.root / 'main.tex').write_text('Private user presentation')
         commands = self.commands('release', 'MAIN=main')

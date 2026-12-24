@@ -34,8 +34,8 @@ EXPECTED_PAGES = {'aspect-ratio-43': 9, 'aspect-ratio-169': 9, 'aspect-ratio-not
                   'profile-tokyo-night': 9, 'profile-general': 8, 'profile-general-legacy': 3, 'profile-pcl': 8, 'profile-selection': 6, 'profile-selection-legacy': 6,
                   'demo-without-guides': 52, 'language-layout': 10,
                   'toc-overview': 7, 'page-styles': 10,
-                  'class-options': 6, 'class-handout': 1, 'class-mixed-language': 2,
-                  'code-windows': 6, 'class-metadata': 3, 'name-layout': 24,
+                  'class-options': 6, 'class-handout': 1, 'class-mixed-language': 3,
+                  'code-windows': 6, 'class-metadata': 4, 'name-layout': 24,
                   'section-toc-spacing': 42, 'date-display': 12,
                   'citation-top-right': 3, 'flow-layout': 1, 'url-layout': 2,
                   'doc-citations': 7, 'description-alignment': 4, 'callout-layout': 1,
@@ -692,6 +692,10 @@ def check_class_fixture(name, document, log):
         expected = document[0].get_pixmap(dpi=96).samples
         if any(page.get_pixmap(dpi=96).samples != expected for page in (document[1], document[2])):
             raise RuntimeError('brand-variants: default, primary and legacy-star covers differ')
+    if name == 'layout-guides-off':
+        today = '2026年12月7日'
+        if today not in ''.join(document[0].get_text().split()) or campus_metadata(document).get('Date') != today:
+            raise RuntimeError('layout-guides-off: omitted date must use the compilation date')
     if name in ('brand-variants', 'layout-guides', 'layout-guides-off'):
         for number, page in enumerate(document, 1):
             has_guides = any(drawing.get('color') == (1.0, 0.0, 0.0)
@@ -783,9 +787,13 @@ def check_class_fixture(name, document, log):
         if 'xeCJK.sty' in log:
             raise RuntimeError('class-handout: English auto mode loaded xeCJK')
     elif name == 'class-mixed-language':
+        if 'Thank you for listening!' not in document[-1].get_text():
+            raise RuntimeError('class-mixed-language: missing automatic closing')
         if '用户内容保留原语言' not in text or 'Speaker' not in text:
             raise RuntimeError('class-mixed-language: language labels or Chinese content missing')
     elif name == 'class-metadata':
+        if '感谢倾听' not in document[-1].get_text():
+            raise RuntimeError('class-metadata: missing automatic closing')
         expected = {'Title': '中文 (标题) & PPT', 'Subtitle': '方法 & 结果',
                     'Group': '实验组 <A>', 'Advisor': '王老师 副教授',
                     'Date': '2026年10月12日', 'Contact': 'test@example.org', 'Language': 'chinese'}

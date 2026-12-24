@@ -109,7 +109,11 @@ build/
 ```
 
 示例入口集中在 `examples/`，例如 `make MAIN=examples/example`；旧简写 `make MAIN=example` 仍可使用。
-输出使用入口的文件名，不重复目录层级。构建示例时对应 `build/example.pdf`、`build/example.pptx` 和 `build/draft/example/`。
+公开示例保留入口名，例如 `build/example.pdf`、`build/example.pptx` 和 `build/draft/example/`。
+个人汇报即使指定 `MAIN=talk` 也固定输出 `build/main.pdf`、`build/main.pptx` 等文件。
+一个项目目录只保留一份最新汇报。修改标题或切换入口后，重新构建会覆盖同名文件。
+成功构建会按 `build/.campus-outputs.json` 清理上次登记且内容未被手动修改的过期导出和预览。
+同一版的不同导出格式可以共存。旧版模板留下的未知文件、工作大纲和旧备注 JSON 不参与清理。
 `make`、`make pdf` 和 `make draft` 成功后自动清理所选入口的 LaTeX 中间文件，失败时保留诊断。
 转换失败会保留原 PPTX，不能把留存的文件当作本次结果；先查看退出码和日志，再运行 `make clean`。
 不要并行运行清理与构建，例如 `make -j clean all`。
@@ -227,7 +231,7 @@ make draft DRAFT_DPI=144         # 需要看清文字细节时提高预览分辨
 make draft MAIN=talk            # 预览另一个入口文件
 ```
 
-输出位于 `build/draft/<入口名>/`：自己的汇报通常为 `build/draft/main/`，功能示例为 `build/draft/example/`。
+个人汇报的预览固定在 `build/draft/main/`，功能示例为 `build/draft/example/`。
 
 - `index.html`：本地浏览器可直接打开的逐页预览，点击图片查看原图。
 - `page-0001.png` 等：agent 可直接查看的页面图像。
@@ -321,7 +325,7 @@ make pptx-editable                     # 当前入口，保留原来的图片版
 make pptx-editable MAIN=examples/example
 ```
 
-输出为 `build/<入口名>.editable.pptx`，并生成同名的 `.text-report.json` 报告。
+输出为 `build/main.editable.pptx`，并生成同名的 `.text-report.json` 报告。
 这个模式按 PDF 的行位置重建文字；同一连续行的中英文、数字和不同样式合并为一个文本框，
 在框内分别保留各段的字体、字号、颜色和链接，并使用共同基线及原有字距。
 表格列、分栏与明显分隔的标签保留独立文本框；修改一行后不会自动让后续行重排。
@@ -345,7 +349,7 @@ LibreOffice 还可能自动增加中西文之间的间距；若混排行偏宽�
 [亚洲与非亚洲文字间距](https://books.libreoffice.org/en/IG70/IG7003-AddingFormattingText.html)。
 原有链接、备注、分节和换页效果继续导出；PDF 阅读器的搜索按钮不会因此变成 PowerPoint 搜索按钮。
 
-Make 会单独编译带正确文字编码及模板元素标记的 `build/<入口名>.editable-slides.pdf`，源文件及原 PDF 不变。
+Make 会单独编译带正确文字编码及模板元素标记的 `build/main.editable-slides.pdf`，源文件及原 PDF 不变。
 已有可靠文字编码的 PDF 也可直接转换；未经过模板标记的 PDF 仅转换文字，不会猜测哪些图形属于页脚或 box：
 
 ```bash
@@ -360,9 +364,9 @@ uv run --frozen python tools/images_to_ppt.py build/main.pdf build/main.editable
 
 | 命令 | 输出 | 适用场景 |
 | --- | --- | --- |
-| `make` 或 `make pptx` | `<入口名>.pptx` | 图片版，优先保持原始版式 |
-| `make pptx-editable` | `<入口名>.editable.pptx` | 修改文字、页脚和提示框，无宏 |
-| `make pptx-interactive` | `<入口名>.interactive.pptm`，并保留可编辑 PPTX | 在桌面 PowerPoint 中用页脚打开缩略图总览、搜索和浏览历史 |
+| `make` 或 `make pptx` | `main.pptx` | 图片版，优先保持原始版式 |
+| `make pptx-editable` | `main.editable.pptx` | 修改文字、页脚和提示框，无宏 |
+| `make pptx-interactive` | `main.interactive.pptm`，并保留可编辑 PPTX | 在桌面 PowerPoint 中用页脚打开缩略图总览、搜索和浏览历史 |
 | `make pptx-variants` | 上述三个版本 | 同时准备可编辑、交互及通用播放版本 |
 
 输出均位于 `build/`。例如：
@@ -432,7 +436,7 @@ Make 使用 `--frozen` 按锁文件安装，不重新解析依赖；修改依赖
   `\date` 接受显示文本，不自动解析 ISO 日期。中文讲稿应将完整指定日期写成
   `\date{2026年10月14日}`；PDF 日期字段及 PPTX 的 `PresentationDate` 同样保存
   `2026年10月14日`，不另存 ISO 值。英文讲稿可保留 `\date{2026-10-14}`。
-  只有需要编译当天日期时才用 `\date{\today}`；`\date{}` 和自定义文本仍受支持。
+  省略 `\date` 时默认显示编译当天的本地日期（`\today`）。`\date{}` 和自定义文本仍受支持。
 - 文件的扩展属性记录实际幻灯片数、备注页数、嵌入视频数和页面比例，生成程序标记为 `Campus Beamer`。
 - 标准文本属性超过 Office 的 255 字符限制时，会报告截断，并在 `FullTitle`、
   `FullAuthor` 等自定义属性中保留完整值。
@@ -751,6 +755,8 @@ section 起始页的编号标签、指导教师标签、参考文献页标题、
 - `\referencespage[shrink][\normalsize]`：汇总正文中已引用文献，内容过多时缩小字号并保持一页。
 - `\referencespage[break][\small]`：汇总正文中已引用文献，内容过多时按页续排，并使用指定字号。
 - `\referencespage[shrink][\small][twocolumn]`：使用双栏排版；第三个参数省略或写 `onecolumn` 时使用单栏。
+- 使用 `\maketitle` 后，文档类默认在文末补一页致谢。已有 `\backmatter` 时不会重复生成。
+  需要为致谢页写备注时可显式调用该命令。无需致谢时，使用类选项 `autoclosing=false`。
 - `\backmatter`：生成致谢页，并同步显示封面的标题、副标题、课程/课题组、作者、指导教师和日期信息；主标题沿用封面的页面垂直中心锚点。
   信息行分别占用当前字体的一个 `\baselineskip`，不叠加段落间距。右侧两行感谢语句使用 `\LARGE` 并保持右对齐，
   两行基线相距一个 `\LARGE` 的 `\baselineskip`，末行文字下边缘与左侧日期对齐；加入 `[notitle]` 可隐藏主标题。
@@ -1192,7 +1198,8 @@ URL 参数按普通 LaTeX 参数书写，特殊字符如 `#`、`&`、`%` 分别�
 `\referencespage[shrink][\small][twocolumn]` 使用双栏排版。
 
 参考文献汇总页固定使用数字标签；配合 `sorting=none` 时，标签按照文献首次被
-引用的顺序排列。角落引用需要自定义短文本时，在本次汇报的文献条目中使用
+引用的顺序排列。个人汇报默认保留原生角落引用。行数太多时，先加宽 `cornerwidth`，
+检查与两行页眉的间距，再考虑调整正文或拆页。仅在用户明确要求自定义短文本时使用
 `usera = {...}`，该字段不会替换汇总页的数字标签。条目中的 `shorthand`
 会按 `usera` 处理。
 

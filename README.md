@@ -47,6 +47,9 @@ PDF 由 LaTeX 排版，PPTX 保留页面外观、跳转、视频和讲者备注�
 3. 对 agent 说：**“根据大纲制作 PPT。”** 它按 [AGENTS.md](AGENTS.md) 阅读材料，扩充详细大纲到 `build/outline-normalized.md`，供你确认。
 4. 确认后，agent 编排页面和原生 TeX 备注、检查排版，并导出 `build/main.pdf` 与 `build/main.pptx`。
 
+每次修改都覆盖同一组 `main.*` 文件。封面默认显示编译当天的日期，文末自动补一页致谢。
+已指定的日期和已有的致谢页会保留。引用默认沿用右上角原生样式，换行过多时优先加宽引用区。
+
 [起始大纲](tools/templates/outline.md)展示可填写的字段。[STYLE.md](STYLE.md) 可调整内容密度、备注分工、引用与日期风格。
 内容修订回到大纲确认；已确认范围内的拆页、精简和布局由 agent 完成。外部检索、新素材或事实修改需先确认。
 `outline.md`、`main.tex`、`sections/`、`materials/` 和个人文献目录默认被 Git 忽略。

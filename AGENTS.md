@@ -47,6 +47,18 @@ when the task touches their subject.
   Follow [STYLE.md](STYLE.md) for content-based captions, verified citation
   metadata (institution, publication date and citation count with its snapshot
   date/source), and merged, vertically centered table cells for shared row groups.
+- Default to the localized compilation date on the cover and one native
+  `\backmatter` after the references. Honor explicit event dates, blank dates,
+  and requests to omit the closing. Keep native top-right citations unless the
+  user requests another style. Widen the citation area first if lines crowd
+  the body. Never invent a short citation, change its typography or move it
+  to solve a layout issue.
+- Keep only the latest private build at `build/main.pdf`, `build/main.pptx`,
+  `build/main.notes.pdf` and `build/draft/main/`. Use the same paths on every
+  revision, including after a title change. Do not create topic-, date- or
+  version-named copies. Use a temporary directory outside `build/` for trials.
+  Remove only known obsolete generated copies of this talk. Preserve inputs,
+  the approved outline, manual edits and unrelated files.
 - Apply the bibliography fitting and corner-citation width policies in
   [STYLE.md](STYLE.md) during authoring and rendered validation. These are agent
   layout decisions, not automatic compiler behavior or global theme changes.

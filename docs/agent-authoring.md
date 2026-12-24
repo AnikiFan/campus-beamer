@@ -143,6 +143,12 @@ fixed primary-color split automatically. Use `\sectioncoverpage[primary]{...}`
 for section openings unless the user confirms another treatment. Select talk
 images in the talk source, not through school-profile image aliases.
 
+Keep the private entry at `main.tex` across revisions. Use `\maketitle` and leave
+`\date` unset for the localized compilation date unless a date was supplied.
+With a cover, the class appends the native closing after the references. Use
+one explicit `\backmatter` when attaching a closing note or choosing its position.
+Use `autoclosing=false` when the user asks for no closing page.
+
 For a Chinese talk, format a supplied complete ISO date as `\date{2026年10月14日}`,
 preserving its value. Do not substitute `\today` for a specified event date.
 Keep empty/custom dates and English formatting as requested. The existing
@@ -272,8 +278,9 @@ parameters. A configuration document being taught is an audience reference,
 not speaker-only provenance.
 Use bottom-corner arguments only when the user requests or approves them;
 report the pages and reason. Check long two-line headers and multiple citations
-for collisions; shorten titles or verified citation short forms first rather
-than silently moving citations. Position examples in the public demo document
+for collisions. Keep native citation text, typography, alignment and links
+unless the user explicitly requests a style change. Do not redefine the macros,
+abbreviate paper titles or add `usera` or `shorthand` for fit. Position examples in the public demo document
 the available API and do not override these talk-authoring defaults.
 
 Keep both body-header lines short and specific. Use noun phrases or compact topic
@@ -327,7 +334,7 @@ frame. Use `\note<1>{...}` and `\note<2>{...}` for overlay-specific explanations
 a note after a frame belongs to that frame. Cover title, section, overview,
 reference continuation and closing pages as needed. Leave an intentional blank
 when no explanation is needed. Do not author a separate JSON note list for new
-talks or edit generated `build/<MAIN>.notes.pdf`.
+talks or edit generated `build/main.notes.pdf`.
 
 Keep `shownotes=false` for the default audience PDF. Use `shownotes=true` when
 the user requests a PDF with a right-hand presenter note screen. `make` renders
@@ -345,7 +352,8 @@ By default, show verified paper affiliations, publication dates and citation
 counts together with the count provider and snapshot date. Preserve the known
 date precision and paper-version affiliations. Follow [literature.md](literature.md)
 for field mapping and rendering; ordinary `\cornercite` does not automatically
-display the extra `paperframe` fields. Report unavailable fields in user messages
+display the extra `paperframe` fields. Show these details in the references
+when the native slide command does not display them. Report unavailable fields in user messages
 and show only verified metadata, without placeholders or invented zero counts.
 
 When lookup is authorized, use `make literature`, then `make bibtex`; inspect
@@ -370,12 +378,12 @@ exception does not permit shrinking body text or diagrams. The existing
 the agent must adjust the source and inspect the result.
 
 When corner citations wrap into too many lines and intrude on the body, first
-consider widening the citation area for this talk via `cornerwidth` or a
+widen the citation area for this talk via `cornerwidth` or a
 preamble `\setcornercitewidth{...}`. Check actual rendered widths of the
 longest frame title and subsection header across the talk. Keep a visible safe
 gap to the citation block and clearance below it, without forcing extra title
 wrapping. Preserve the citation font size; if widening cannot fit safely,
-condense the citation format or redistribute/split the slide's content. Do not
+redistribute the body or split the slide while keeping native citations. Do not
 change the reusable theme's width to solve one talk's layout.
 
 ## Authoring finish line
