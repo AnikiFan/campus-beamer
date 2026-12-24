@@ -5,6 +5,13 @@
 This file tracks public releases. `pyproject.toml` is the version source of truth;
 see [the release guide](docs/releases.md).
 
+## [0.28.0](https://github.com/AnikiFan/campus-beamer/compare/v0.27.0...v0.28.0) (2026-12-24)
+
+
+### Features
+
+* keep one current talk build and default to a dated cover and closing ([41d2401](https://github.com/AnikiFan/campus-beamer/commit/41d24018ae73b3d2eec75df1265b8475d228e6f3))
+
 ## [0.27.0](https://github.com/AnikiFan/campus-beamer/compare/v0.26.0...v0.27.0) (2026-12-01)
 
 
